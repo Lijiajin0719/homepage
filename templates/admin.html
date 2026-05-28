@@ -135,6 +135,15 @@ textarea { resize: vertical; }
 .section-desc { display: flex; flex-direction: column; gap: 4px; }
 .section-desc .item-title { color: #1e293b; font-weight: 600; font-size: 13px; }
 .section-desc .item-sub { color: #64748b; font-size: 11px; }
+/* ===== Drag & Drop ===== */
+.drag-handle { cursor: grab; color: #94a3b8; font-size: 18px; padding: 0 2px; user-select: none; flex-shrink: 0; display: flex; align-items: center; letter-spacing: 1px; line-height: 1; }
+.drag-handle:active { cursor: grabbing; }
+.list-item.dragging { opacity: 0.35; background: #f1f5f9; }
+.list-item.drag-over { border-top: 3px solid #2563eb; margin-top: -3px; }
+.dynamic-item.dragging { opacity: 0.35; }
+.dynamic-item.drag-over { border-top: 3px solid #2563eb; margin-top: -3px; }
+.dyn-drag-handle { position: absolute; top: 6px; left: 8px; cursor: grab; color: #94a3b8; font-size: 16px; user-select: none; flex-shrink: 0; display: flex; align-items: center; }
+.dyn-drag-handle:active { cursor: grabbing; }
 </style>
 </head>
 <body>
@@ -329,7 +338,7 @@ function renderPublicationList(body) {
     var catLabel = categories[p.category] || p.category;
     var catClass = 'cat-' + (p.category || 'published');
     var journal = p.journal || '';
-    return '<div class="list-item" onclick="editPublication(' + i + ')"><div class="item-main"><div class="item-title">' + escHtml(p.title) + '</div><div class="item-sub">' + escHtml(journal) + '</div><div class="item-badges"><span class="cat-badge ' + catClass + '">' + escHtml(catLabel) + '</span></div></div></div>';
+    return '<div class="list-item" draggable="true" data-pub-index="' + i + '" onclick="editPublication(' + i + ')"><span class="drag-handle" onclick="event.stopPropagation()" title="拖拽排序">⋮⋮</span><div class="item-main"><div class="item-title">' + escHtml(p.title) + '</div><div class="item-sub">' + escHtml(journal) + '</div><div class="item-badges"><span class="cat-badge ' + catClass + '">' + escHtml(catLabel) + '</span></div></div></div>';
   }).join('');
 }
 
@@ -341,7 +350,7 @@ function renderResearchList(body) {
   body.innerHTML = res.map(function(r, i) {
     var secLabel = sectionNames[r.section] || r.section;
     var secClass = 'cat-' + (r.section || '');
-    return '<div class="list-item" onclick="editResearch(' + i + ')"><div class="item-main"><div class="item-title">' + escHtml(r.title) + '</div><div class="item-sub">' + escHtml(r.section_heading) + '</div><div class="item-badges"><span class="cat-badge ' + secClass + '">' + escHtml(secLabel) + '</span></div></div></div>';
+    return '<div class="list-item" draggable="true" data-res-index="' + i + '" onclick="editResearch(' + i + ')"><span class="drag-handle" onclick="event.stopPropagation()" title="拖拽排序">⋮⋮</span><div class="item-main"><div class="item-title">' + escHtml(r.title) + '</div><div class="item-sub">' + escHtml(r.section_heading) + '</div><div class="item-badges"><span class="cat-badge ' + secClass + '">' + escHtml(secLabel) + '</span></div></div></div>';
   }).join('');
 }
 
@@ -422,7 +431,7 @@ function editHome() {
 }
 
 function renderEduItem(e, i) {
-  return '<div class="dynamic-item"><button class="dyn-remove" onclick="removeEdu(' + i + ')">✕</button><div class="dyn-fields">'
+  return '<div class="dynamic-item" draggable="true"><span class="dyn-drag-handle">⋮⋮</span><button class="dyn-remove" onclick="this.closest(\'.dynamic-item\').remove()">✕</button><div class="dyn-fields">'
     + '<input class="form-input" placeholder="日期" id="edu_date_' + i + '" value="' + escAttr(e.date || '') + '">'
     + '<input class="form-input" placeholder="标题（中文）" id="edu_title_' + i + '" value="' + escAttr(e.title || '') + '">'
     + '<input class="form-input" placeholder="描述（中文）" id="edu_desc_' + i + '" value="' + escAttr(e.desc || '') + '">'
@@ -433,13 +442,13 @@ function renderEduItem(e, i) {
 }
 
 function renderNewsItem(n, i) {
-  return '<div class="dynamic-item"><button class="dyn-remove" onclick="removeNews(' + i + ')">✕</button><div class="dyn-fields">'
+  return '<div class="dynamic-item" draggable="true"><span class="dyn-drag-handle">⋮⋮</span><button class="dyn-remove" onclick="this.closest(\'.dynamic-item\').remove()">✕</button><div class="dyn-fields">'
     + '<textarea class="form-textarea" rows="2" placeholder="中文动态" id="news_zh_' + i + '">' + escHtml(n.zh || '') + '</textarea>'
     + '</div></div>';
 }
 
 function renderNewsEnItem(n, i) {
-  return '<div class="dynamic-item"><button class="dyn-remove" onclick="removeNewsEn(' + i + ')">✕</button><div class="dyn-fields">'
+  return '<div class="dynamic-item" draggable="true"><span class="dyn-drag-handle">⋮⋮</span><button class="dyn-remove" onclick="this.closest(\'.dynamic-item\').remove()">✕</button><div class="dyn-fields">'
     + '<textarea class="form-textarea" rows="2" placeholder="英文动态" id="newsen_' + i + '">' + escHtml(n || '') + '</textarea>'
     + '</div></div>';
 }
@@ -549,14 +558,14 @@ function editAchievements() {
   // Gold competitions
   html += '<div class="form-group"><label class="form-label">竞赛金奖</label><div class="dynamic-list" id="goldList">';
   (a.competitions.gold || []).forEach(function(g, i) {
-    html += '<div class="dynamic-item"><button class="dyn-remove" onclick="removeGold(' + i + ')">✕</button><div class="dyn-fields"><textarea class="form-textarea" rows="2" placeholder="中文" id="gold_zh_' + i + '">' + escHtml(g.zh || '') + '</textarea><textarea class="form-textarea" rows="2" placeholder="英文" id="gold_en_' + i + '">' + escHtml(g.en || '') + '</textarea></div></div>';
+    html += '<div class="dynamic-item" draggable="true"><span class="dyn-drag-handle">⋮⋮</span><button class="dyn-remove" onclick="this.closest(\'.dynamic-item\').remove()">✕</button><div class="dyn-fields"><textarea class="form-textarea" rows="2" placeholder="中文" id="gold_zh_' + i + '">' + escHtml(g.zh || '') + '</textarea><textarea class="form-textarea" rows="2" placeholder="英文" id="gold_en_' + i + '">' + escHtml(g.en || '') + '</textarea></div></div>';
   });
   html += '</div><button class="dyn-add" onclick="addGold()">＋ 添加金奖</button></div>';
 
   // Silver competitions
   html += '<div class="form-group"><label class="form-label">竞赛银奖</label><div class="dynamic-list" id="silverList">';
   (a.competitions.silver || []).forEach(function(g, i) {
-    html += '<div class="dynamic-item"><button class="dyn-remove" onclick="removeSilver(' + i + ')">✕</button><div class="dyn-fields"><textarea class="form-textarea" rows="2" placeholder="中文" id="silver_zh_' + i + '">' + escHtml(g.zh || '') + '</textarea><textarea class="form-textarea" rows="2" placeholder="英文" id="silver_en_' + i + '">' + escHtml(g.en || '') + '</textarea></div></div>';
+    html += '<div class="dynamic-item" draggable="true"><span class="dyn-drag-handle">⋮⋮</span><button class="dyn-remove" onclick="this.closest(\'.dynamic-item\').remove()">✕</button><div class="dyn-fields"><textarea class="form-textarea" rows="2" placeholder="中文" id="silver_zh_' + i + '">' + escHtml(g.zh || '') + '</textarea><textarea class="form-textarea" rows="2" placeholder="英文" id="silver_en_' + i + '">' + escHtml(g.en || '') + '</textarea></div></div>';
   });
   html += '</div><button class="dyn-add" onclick="addSilver()">＋ 添加银奖</button></div>';
 
@@ -575,7 +584,7 @@ function editAchievements() {
   html += '<div class="form-group" style="border-top:1px solid #e2e8f0;padding-top:12px"><label class="form-label" style="font-size:12px;color:#1e293b">软件著作权</label></div>';
   html += '<div class="form-group"><div class="dynamic-list" id="softList">';
   (a.software || []).forEach(function(s, i) {
-    html += '<div class="dynamic-item"><button class="dyn-remove" onclick="removeSoft(' + i + ')">✕</button><div class="dyn-fields">'
+    html += '<div class="dynamic-item" draggable="true"><span class="dyn-drag-handle">⋮⋮</span><button class="dyn-remove" onclick="this.closest(\'.dynamic-item\').remove()">✕</button><div class="dyn-fields">'
       + '<input class="form-input" placeholder="名称（中文）" id="soft_zh_' + i + '" value="' + escAttr(s.zh || '') + '">'
       + '<input class="form-input" placeholder="名称（英文）" id="soft_en_' + i + '" value="' + escAttr(s.en || '') + '">'
       + '<input class="form-input" placeholder="登记号" id="soft_number_' + i + '" value="' + escAttr(s.number || '') + '">'
@@ -732,7 +741,8 @@ function addEdu() {
   var i = eduCounter++;
   var div = document.createElement('div');
   div.className = 'dynamic-item';
-  div.innerHTML = '<button class="dyn-remove" onclick="this.parentElement.remove()">✕</button><div class="dyn-fields">'
+  div.draggable = true;
+  div.innerHTML = '<span class="dyn-drag-handle">⋮⋮</span><button class="dyn-remove" onclick="this.parentElement.remove()">✕</button><div class="dyn-fields">'
     + '<input class="form-input" placeholder="日期" id="edu_date_' + i + '">'
     + '<input class="form-input" placeholder="标题（中文）" id="edu_title_' + i + '">'
     + '<input class="form-input" placeholder="描述（中文）" id="edu_desc_' + i + '">'
@@ -777,7 +787,8 @@ function addNews() {
   var i = newsCounter++;
   var div = document.createElement('div');
   div.className = 'dynamic-item';
-  div.innerHTML = '<button class="dyn-remove" onclick="this.parentElement.remove()">✕</button><div class="dyn-fields">'
+  div.draggable = true;
+  div.innerHTML = '<span class="dyn-drag-handle">⋮⋮</span><button class="dyn-remove" onclick="this.parentElement.remove()">✕</button><div class="dyn-fields">'
     + '<textarea class="form-textarea" rows="2" placeholder="中文动态" id="news_zh_' + i + '"></textarea></div>';
   container.appendChild(div);
 }
@@ -806,7 +817,8 @@ function addNewsEn() {
   var i = newsEnCounter++;
   var div = document.createElement('div');
   div.className = 'dynamic-item';
-  div.innerHTML = '<button class="dyn-remove" onclick="this.parentElement.remove()">✕</button><div class="dyn-fields">'
+  div.draggable = true;
+  div.innerHTML = '<span class="dyn-drag-handle">⋮⋮</span><button class="dyn-remove" onclick="this.parentElement.remove()">✕</button><div class="dyn-fields">'
     + '<textarea class="form-textarea" rows="2" placeholder="英文动态" id="newsen_' + i + '"></textarea></div>';
   container.appendChild(div);
 }
@@ -835,7 +847,8 @@ function addGold() {
   var i = goldCounter++;
   var div = document.createElement('div');
   div.className = 'dynamic-item';
-  div.innerHTML = '<button class="dyn-remove" onclick="this.parentElement.remove()">✕</button><div class="dyn-fields">'
+  div.draggable = true;
+  div.innerHTML = '<span class="dyn-drag-handle">⋮⋮</span><button class="dyn-remove" onclick="this.parentElement.remove()">✕</button><div class="dyn-fields">'
     + '<textarea class="form-textarea" rows="2" placeholder="中文" id="gold_zh_' + i + '"></textarea>'
     + '<textarea class="form-textarea" rows="2" placeholder="英文" id="gold_en_' + i + '"></textarea></div>';
   container.appendChild(div);
@@ -867,7 +880,8 @@ function addSilver() {
   var i = silverCounter++;
   var div = document.createElement('div');
   div.className = 'dynamic-item';
-  div.innerHTML = '<button class="dyn-remove" onclick="this.parentElement.remove()">✕</button><div class="dyn-fields">'
+  div.draggable = true;
+  div.innerHTML = '<span class="dyn-drag-handle">⋮⋮</span><button class="dyn-remove" onclick="this.parentElement.remove()">✕</button><div class="dyn-fields">'
     + '<textarea class="form-textarea" rows="2" placeholder="中文" id="silver_zh_' + i + '"></textarea>'
     + '<textarea class="form-textarea" rows="2" placeholder="英文" id="silver_en_' + i + '"></textarea></div>';
   container.appendChild(div);
@@ -899,7 +913,8 @@ function addSoft() {
   var i = softCounter++;
   var div = document.createElement('div');
   div.className = 'dynamic-item';
-  div.innerHTML = '<button class="dyn-remove" onclick="this.parentElement.remove()">✕</button><div class="dyn-fields">'
+  div.draggable = true;
+  div.innerHTML = '<span class="dyn-drag-handle">⋮⋮</span><button class="dyn-remove" onclick="this.parentElement.remove()">✕</button><div class="dyn-fields">'
     + '<input class="form-input" placeholder="名称（中文）" id="soft_zh_' + i + '">'
     + '<input class="form-input" placeholder="名称（英文）" id="soft_en_' + i + '">'
     + '<input class="form-input" placeholder="登记号" id="soft_number_' + i + '"></div>';
@@ -1251,6 +1266,119 @@ function escAttr(s) {
   if (typeof s !== 'string') return s || '';
   return s.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/'/g,'&#39;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 }
+
+// ===== Drag & Drop =====
+var dragInfo = { type: null, index: -1, el: null };
+
+function handleDragStart(e) {
+  var item;
+  // Main list items (publications, research)
+  item = e.target.closest('.list-item[draggable]');
+  if (item) {
+    dragInfo.type = 'list';
+    dragInfo.el = item;
+    if (currentSection === 'publications') {
+      dragInfo.index = parseInt(item.getAttribute('data-pub-index'));
+    } else if (currentSection === 'research') {
+      dragInfo.index = parseInt(item.getAttribute('data-res-index'));
+    }
+    item.classList.add('dragging');
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', '');
+    return;
+  }
+  // Dynamic items in edit panel
+  item = e.target.closest('.dynamic-item[draggable]');
+  if (item) {
+    dragInfo.type = 'dyn';
+    dragInfo.el = item;
+    item.classList.add('dragging');
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', '');
+    return;
+  }
+}
+
+function handleDragOver(e) {
+  if (!dragInfo.el) return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+  // Visual feedback
+  document.querySelectorAll('.drag-over').forEach(function(el) { el.classList.remove('drag-over'); });
+  var target;
+  if (dragInfo.type === 'list') {
+    target = e.target.closest('.list-item[draggable]');
+  } else if (dragInfo.type === 'dyn') {
+    target = e.target.closest('.dynamic-item[draggable]');
+  }
+  if (target && target !== dragInfo.el) {
+    target.classList.add('drag-over');
+  }
+}
+
+function handleDrop(e) {
+  if (!dragInfo.el) return;
+  e.preventDefault();
+  document.querySelectorAll('.drag-over').forEach(function(el) { el.classList.remove('drag-over'); });
+
+  if (dragInfo.type === 'list') {
+    var target = e.target.closest('.list-item[draggable]');
+    if (!target || target === dragInfo.el) { cleanupDrag(); return; }
+    var targetIndex;
+    if (currentSection === 'publications') {
+      targetIndex = parseInt(target.getAttribute('data-pub-index'));
+    } else if (currentSection === 'research') {
+      targetIndex = parseInt(target.getAttribute('data-res-index'));
+    }
+    if (targetIndex === undefined || isNaN(targetIndex) || targetIndex === dragInfo.index) { cleanupDrag(); return; }
+    var rect = target.getBoundingClientRect();
+    var mid = rect.top + rect.height / 2;
+    var insertAt = (e.clientY > mid) ? targetIndex + 1 : targetIndex;
+    if (insertAt > dragInfo.index) insertAt--;
+    var arr = (currentSection === 'publications') ? content.publications : content.research;
+    if (!arr) { cleanupDrag(); return; }
+    var moved = arr.splice(dragInfo.index, 1)[0];
+    arr.splice(insertAt, 0, moved);
+    saveContent();
+  } else if (dragInfo.type === 'dyn') {
+    var targetDyn = e.target.closest('.dynamic-item[draggable]');
+    if (!targetDyn || targetDyn === dragInfo.el) { cleanupDrag(); return; }
+    var container = dragInfo.el.parentElement;
+    if (!container) { cleanupDrag(); return; }
+    var items = Array.from(container.querySelectorAll(':scope > .dynamic-item'));
+    var fromIdx = items.indexOf(dragInfo.el);
+    var toIdx = items.indexOf(targetDyn);
+    if (fromIdx === -1 || toIdx === -1) { cleanupDrag(); return; }
+    var rectDyn = targetDyn.getBoundingClientRect();
+    var midDyn = rectDyn.top + rectDyn.height / 2;
+    var insertAtDyn = (e.clientY > midDyn) ? toIdx + 1 : toIdx;
+    if (insertAtDyn > fromIdx) insertAtDyn--;
+    if (insertAtDyn === fromIdx) { cleanupDrag(); return; }
+    if (insertAtDyn >= container.children.length) {
+      container.appendChild(dragInfo.el);
+    } else {
+      container.insertBefore(dragInfo.el, container.children[insertAtDyn]);
+    }
+  }
+  cleanupDrag();
+}
+
+function handleDragEnd() {
+  cleanupDrag();
+}
+
+function cleanupDrag() {
+  if (dragInfo.el) {
+    dragInfo.el.classList.remove('dragging');
+  }
+  document.querySelectorAll('.drag-over').forEach(function(el) { el.classList.remove('drag-over'); });
+  dragInfo = { type: null, index: -1, el: null };
+}
+
+document.addEventListener('dragstart', handleDragStart);
+document.addEventListener('dragover', handleDragOver);
+document.addEventListener('drop', handleDrop);
+document.addEventListener('dragend', handleDragEnd);
 
 // ===== Init =====
 init();
