@@ -62,12 +62,20 @@
     "avatar": "assets/images/52808827.jpg",
     "education": [
       {
-        "date": "2023.09 — 至今",
+        "date": "2026.09 — 至今",
+        "title": "南京大学 · 电子信息（博士）",
+        "desc": "计算机学院 · 电子信息（计算神经科学）",
+        "title_en": "Nanjing University · Electronic Information (PhD)",
+        "desc_en": "School of Computer Science · Electronic Information (Computational Neuroscience)",
+        "date_en": "2026.09 — present"
+      },
+      {
+        "date": "2023.09 — 2026.06",
         "title": "安徽医科大学 · 生物医学工程（硕士）",
-        "desc": "生物医学工程学院 · 电子信息方向（医学人工智能）",
+        "desc": "生物医学工程学院 · 电子信息（医学人工智能）",
         "title_en": "Anhui Medical University · Biomedical Engineering (M.S.)",
         "desc_en": "School of Biomedical Engineering · Medical AI",
-        "date_en": "2023.09 — Present"
+        "date_en": "2023.09 — 2026.06"
       },
       {
         "date": "2017.09 — 2021.06",
