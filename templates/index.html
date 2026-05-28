@@ -9,8 +9,8 @@
   <!-- Left sidebar -->
   <aside class="profile-sidebar">
     <img src="{{ content.home.avatar }}" alt="李佳津" class="profile-avatar">
-    <h1 class="profile-name" data-i18n="home.name">{{ content.home.name }}</h1>
-    <p class="profile-title" data-i18n="home.title">{{ content.home.title }}</p>
+    <h1 class="profile-name" data-i18n-dynamic data-zh="{{ content.home.name }}" data-en="{{ content.home.name_en }}">{{ content.home.name }}</h1>
+    <p class="profile-title" data-i18n-dynamic data-zh="{{ content.home.title }}" data-en="{{ content.home.title_en }}">{{ content.home.title }}</p>
 
     <div class="stats-grid">
       {% for stat in content.home.stats %}
@@ -47,7 +47,7 @@
     <!-- 个人简介 -->
     <div class="card">
       <h2 data-i18n="home.intro.title">个人简介</h2>
-      <p class="content-card-text" data-i18n="home.intro.text">{{ content.home.intro }}</p>
+      <p class="content-card-text" data-i18n-dynamic data-zh="{{ content.home.intro }}" data-en="{{ content.home.intro_en }}">{{ content.home.intro }}</p>
     </div>
 
     <!-- 教育经历 -->
@@ -83,7 +83,7 @@
       </div>
       <div class="info-card">
         <h4 data-i18n="about.basic">基本信息</h4>
-        <p><span data-i18n="home.basic.info">{{ content.home.basic.hometown }}</span><br><span data-i18n="home.basic.age">{{ content.home.basic.age }}</span></p>
+        <p><span data-i18n-dynamic data-zh="{{ content.home.basic.hometown }}" data-en="{{ content.home.basic_en.hometown_en }}">{{ content.home.basic.hometown }}</span><br><span data-i18n-dynamic data-zh="{{ content.home.basic.age }}" data-en="{{ content.home.basic_en.age_en }}">{{ content.home.basic.age }}</span></p>
       </div>
     </div>
 
