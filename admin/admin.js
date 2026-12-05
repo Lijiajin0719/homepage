@@ -412,20 +412,24 @@
    * （`/` 前缀让 javascript: / data: 不可达，所以不是 XSS，但仍是「任意同源路径探测」）。
    * 这里把白名单收死，并且拒绝 .. 段，免得预览去拉 assets/images/ 之外的文件。
    *
-   * 补两处加固：
+   * 补三处加固：
    *  - typeof 守卫：非字符串以前会直接抛 TypeError（现有调用方 syncPreview 传的是
    *    `input.value.trim()`，恒为字符串，所以这一行不改变现有行为，纯加固）。
    *  - 整类拒掉含 `%` 的路径：`text.split('/')` 永远产不出字面 `..` 段，但 WHATWG URL
    *    解析器把 `%2e%2e` 当成 double-dot 段，于是 `assets/images/%2e%2e/secret.png`
    *    的 `preview.src` 实际解析到 `/secret.png`（复审实测）。单次 decodeURIComponent
    *    也挡不住 `%252e%252e`（解一次得到 `%2e%2e`，浏览器仍按 double-dot 处理），
-   *    所以不去解码、直接拒整类。代价是文件名真含 `%` 的图不显示缩略图 ——
-   *    只影响预览，字段值照旧写回 content.json。
+   *    所以不去解码、直接拒整类。
+   *  - 整类拒掉含 `\` 的路径：对 http/https 这类特殊 scheme，WHATWG URL 解析器把
+   *    `\` 当 `/`，于是 `assets/images/..\..\secret.png` 同样解析到 `/secret.png`
+   *    （复审实测）。只按 `/` 切段是挡不住的。
+   *  代价是文件名真含 `%` 或 `\` 的图不显示缩略图 —— 只影响预览，
+   *  字段值照旧写回 content.json。
    */
   function isPreviewable(text) {
     if (typeof text !== 'string') return false;
     if (!text.startsWith(IMAGE_PREFIX)) return false;
-    if (text.includes('%')) return false;
+    if (text.includes('%') || text.includes('\\')) return false;
     return text.split('/').every((segment) => segment !== '..');
   }
 
@@ -482,6 +486,9 @@
           onPick: (picked) => {
             input.value = picked;
             commit();
+            // 从媒体库选完图要立刻刷新缩略图：只 commit 的话预览会一直停在上一张，
+            // 直到用户再敲一次键（复审的范围内观察）。
+            syncPreview();
           },
           onError: (msg) => showErrors('媒体库', [msg]),
         });
@@ -507,7 +514,7 @@
         notice.hidden = text === '';
         notice.textContent = text === ''
           ? ''
-          : `未显示预览：只接受 ${IMAGE_PREFIX} 开头的相对路径（不含 .. 段）。`;
+          : `未显示预览：只接受 ${IMAGE_PREFIX} 开头的相对路径（不含 .. 段、% 或 \\ 字符）。`;
       };
       input.addEventListener('input', syncPreview);
       syncPreview();
@@ -587,6 +594,9 @@
       setPath(path, num);
     });
     wrap.append(input, error);
+    // input 有了 id，label 就能程序化关联（boolField 早就这么做了）。
+    const labelEl = wrap.querySelector('label');
+    if (labelEl) labelEl.htmlFor = input.id;
     return wrap;
   }
 
