@@ -17,8 +17,8 @@ import sys
 import time
 from pathlib import Path
 
-from flask import (Flask, jsonify, make_response, render_template, request,
-                   send_from_directory)
+from flask import (Flask, abort, jsonify, make_response, redirect,
+                   render_template, request, send_from_directory)
 
 ROOT = Path(__file__).resolve().parent
 if str(ROOT) not in sys.path:
@@ -500,6 +500,26 @@ def create_app(root: Path) -> Flask:
     def admin_static(filename: str):
         # admin/ 目录在 T10 之前不存在，此时 send_from_directory 自然 404。
         return send_from_directory(root / "admin", filename)
+
+    # ---------- 预览 ----------
+    # 只读地展示上一次构建产物。走同一份 _guard 鉴权（before_request），所以
+    # 没带 token 一样 403。任何一段以点开头（含 ..）都直接 404：既挡目录穿越，
+    # 也挡 .git / .admin-token / .backups 这类点文件；后缀白名单只放行站点产物。
+
+    @app.get("/preview/")
+    def preview_root():
+        return redirect("/preview/index.html")
+
+    @app.get("/preview/<path:filename>")
+    def preview_file(filename: str):
+        segments = filename.split("/")
+        if any(seg.startswith(".") for seg in segments):
+            abort(404)
+        allowed = {".html", ".css", ".js", ".png", ".jpg", ".jpeg", ".webp",
+                   ".gif", ".svg", ".ico", ".xml", ".txt", ".pdf"}
+        if Path(filename).suffix.lower() not in allowed:
+            abort(404)
+        return send_from_directory(root, filename)
 
     @app.get("/assets/<path:filename>")
     def assets(filename: str):

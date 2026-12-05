@@ -44,6 +44,7 @@
       <div class="actions">
         <span id="dirty-flag" class="dirty" hidden>未保存</span>
         <span class="meter" id="meter" title="英文翻译完整度">英文翻译 -/-</span>
+        <button id="btn-preview-site" type="button">预览</button>
         <button id="btn-save" type="button">保存</button>
         <button id="btn-build" type="button">保存并构建</button>
         <button id="btn-publish" type="button" class="btn-primary">保存并发布</button>
@@ -75,6 +76,12 @@
 </dialog>
 
 <datalist id="media-paths"></datalist>
+
+<!--
+  右侧抽屉的挂载点：打开列表条目的「编辑」时，fields.js 会往这里填充遮罩 + 面板。
+  保持为空是一个薄外壳，结构由 /admin/fields.js 用 createElement 构建。
+-->
+<div id="drawer-root" hidden></div>
 
 <div id="toast" role="status" aria-live="polite"></div>
 

@@ -26,6 +26,7 @@
   const tabTitle = document.querySelector('#tab-title');
   const dirtyFlag = document.querySelector('#dirty-flag');
   const meter = document.querySelector('#meter');
+  const btnPreviewSite = document.querySelector('#btn-preview-site');
   const btnSave = document.querySelector('#btn-save');
   const btnBuild = document.querySelector('#btn-build');
   const btnPublish = document.querySelector('#btn-publish');
@@ -56,6 +57,7 @@
     funding: '科研基金',
     opensource: '开源项目',
     counter: '访问统计',
+    typography: '首页字号（px）',
     competitions: '学科竞赛',
     patent: '发明专利',
     software: '软件著作权',
@@ -78,8 +80,11 @@
     'opensource[].name': '名称',
     'research[].paragraphs[].label': '小标题',
     'research[].paragraphs[].text': '正文',
+    'site.typography': '首页字号（单位 px）',
     // 末段键
     name: '姓名',
+    cardTitle: '卡片标题字号（px，12–28）',
+    cardBody: '卡片正文字号（px，12–22）',
     title: '标题',
     affiliation: '单位',
     statement: '一句话定位',
@@ -184,7 +189,7 @@
    * 候选键并回溯，优先吃掉最长的那个键，所以 ui.nav.home.zh 能正确落到
    * content.ui["nav.home"]["zh"]。
    */
-  function resolve(path) {
+  function walkIn(root, path) {
     const parts = path.split('.');
     const last = parts.length - 1;
 
@@ -200,7 +205,48 @@
       }
       return null;
     };
-    return walk(content, 0);
+    return walk(root, 0);
+  }
+
+  /**
+   * 抽屉的编辑作用域：打开时对条目做 structuredClone，之后落在 base 之下的
+   * 路径一律读写拷贝，不碰 content；保存时才把整个对象替换回去。
+   * 恰好等于 base 的路径落到 holder.root，于是「替换整个条目」只需一次 setPath。
+   */
+  let draft = null;
+
+  function resolve(path) {
+    if (draft) {
+      if (path === draft.base) return { parent: draft.holder, key: 'root', draft: true };
+      if (path.startsWith(`${draft.base}.`)) {
+        const hit = walkIn(draft.holder.root, path.slice(draft.base.length + 1));
+        // 落在抽屉范围内却解析不出来：返回 null，绝不回退去写真实的 content。
+        return hit ? Object.assign(hit, { draft: true }) : null;
+      }
+    }
+    return walkIn(content, path);
+  }
+
+  /** 开始编辑一份深拷贝，返回抽屉要用的句柄（见 fields.js 的 openDrawer）。 */
+  function beginEdit(itemPath, seed) {
+    draft = null;
+    const source = seed !== undefined ? seed : getPath(itemPath);
+    const holder = { root: structuredClone(source === undefined ? {} : source) };
+    draft = { base: itemPath, holder };
+    const segments = itemPath.split('.');
+    const listKey = segments.length > 1 ? segments[segments.length - 2] : itemPath;
+    return {
+      render: (container) => {
+        container.append(renderNode(itemPath, holder.root, listKey,
+          { noTitle: true, inline: true }));
+      },
+      finish: () => {
+        const value = holder.root;
+        draft = null;
+        return value;
+      },
+      cancel: () => { draft = null; },
+    };
   }
 
   function getPath(path) {
@@ -220,7 +266,8 @@
       return false;
     }
     hit.parent[hit.key] = value;
-    markDirty();
+    // 抽屉里的修改落在深拷贝上：保存前不算「未保存改动」，翻译完整度也不刷新。
+    if (!hit.draft) markDirty();
     return true;
   }
 
@@ -630,6 +677,8 @@
     input.type = 'text';
     input.value = '';
     input.placeholder = '当前是 null，填写后保存为字符串';
+    // 和其它控件一样带上 data-path：覆盖度检查按这个属性点数，null 字段不能漏。
+    input.dataset.path = path;
     input.addEventListener('input', () => setPath(path, input.value));
     wrap.append(input);
     return wrap;
@@ -652,6 +701,9 @@
     }
 
     const body = el('div', 'obj-body');
+    // 抽屉里的对象把 inline 继续往下传：嵌套数组（badges / paragraphs）在抽屉里
+    // 直接摊开编辑，不再套第二只抽屉。noTitle 只作用于本层，不往下传。
+    const childOpts = options.inline ? { inline: true } : undefined;
     const plain = [];
     const groups = new Map();
     keys.forEach((childKey) => {
@@ -668,14 +720,14 @@
     });
 
     plain.forEach(([childKey, childValue]) => {
-      body.append(renderNode(join(path, childKey), childValue, childKey));
+      body.append(renderNode(join(path, childKey), childValue, childKey, childOpts));
     });
     groups.forEach((entries, prefix) => {
       const group = el('div', 'obj-group');
       group.append(el('h4', 'obj-group-title', `${prefix}（${entries.length} 项）`));
       const groupBody = el('div', 'obj-body');
       entries.forEach(([childKey, childValue]) => {
-        groupBody.append(renderNode(join(path, childKey), childValue, childKey));
+        groupBody.append(renderNode(join(path, childKey), childValue, childKey, childOpts));
       });
       group.append(groupBody);
       body.append(group);
@@ -685,48 +737,67 @@
     return wrap;
   }
 
-  function summarize(item) {
-    if (item === null || item === undefined) return '';
-    if (typeof item !== 'object') return String(item);
-    if (Array.isArray(item)) return `（${item.length} 项）`;
-    if (isBilingual(item)) return item.zh || item.en || '';
+  /**
+   * 行摘要（列表里一行只显示这些）：
+   *  主行 = 第一个有值的双语 title / name / text / desc / label（zh 空则取 en），
+   *         都没有回退到 id，再回退「条目 N」；
+   *  次行 = 年份（如有）· venue.zh（论文）或 school（教育），没有就不显示。
+   * 摘要是纯展示：编辑到哪个字段都还是靠抽屉里的全量控件。
+   */
+  function itemSummary(item, index) {
+    const fallback = `条目 ${index + 1}`;
+    if (item === null || item === undefined) return { title: fallback, meta: '' };
+    if (typeof item !== 'object') return { title: String(item), meta: '' };
+    if (Array.isArray(item)) return { title: `（${item.length} 项）`, meta: '' };
 
-    const read = (v) => {
-      if (typeof v === 'string') return v;
-      if (isBilingual(v)) return v.zh || v.en || '';
+    const read = (value) => {
+      if (typeof value === 'string') return value.trim();
+      if (isBilingual(value)) return String(value.zh || value.en || '').trim();
       return '';
     };
-    const order = ['id', 'title', 'name', 'text', 'school', 'label', 'url', 'value', 'number'];
-    const parts = [];
-    order.forEach((k) => {
-      if (parts.length >= 2) return;
-      const text = read(item[k]).trim();
-      if (text) parts.push(text);
-    });
-    if (!parts.length) {
-      Object.keys(item).some((k) => {
-        const text = read(item[k]).trim();
-        if (!text) return false;
-        parts.push(`${k}: ${text}`);
-        return true;
-      });
+
+    if (isBilingual(item)) {
+      // interests / funding 的条目本身就是 {zh, en}。
+      return { title: read(item) || fallback, meta: '' };
     }
-    const line = parts.join(' · ');
-    return line.length > 100 ? `${line.slice(0, 100)}…` : line;
+
+    let title = '';
+    // label 排在最后：profile.stats 这类条目只有双语 label，没有它会全变成「条目 N」。
+    const titleKeys = ['title', 'name', 'text', 'desc', 'label'];
+    for (let i = 0; i < titleKeys.length && !title; i += 1) {
+      title = read(item[titleKeys[i]]);
+    }
+    if (!title) title = read(item.id) || fallback;
+
+    const metaParts = [];
+    if (typeof item.year === 'number' || typeof item.year === 'string') {
+      const year = String(item.year).trim();
+      if (year) metaParts.push(year);
+    }
+    const venue = read(item.venue);
+    if (venue) metaParts.push(venue);
+    const school = read(item.school);
+    if (school) metaParts.push(school);
+
+    return { title, meta: metaParts.join(' · ') };
   }
 
-  function renderList(path, key) {
+  function renderList(path, key, opts) {
     const label = labelFor(path, key);
+    const inline = Boolean(opts && opts.inline);
     return listEditor({
       label,
       path,
+      // 面板里的列表 = 行 + 抽屉；抽屉里的嵌套数组直接摊开，不再套第二只抽屉。
+      variant: inline ? 'inline' : 'rows',
       getItems: () => getPath(path),
       onChange: (p, next) => setPath(p, next),
       renderItem: (item, index, itemPath) =>
-        renderNode(itemPath, getPath(itemPath), key, { noTitle: true }),
+        renderNode(itemPath, getPath(itemPath), key, { noTitle: true, inline: true }),
+      editItem: (itemPath, seed) => beginEdit(itemPath, seed),
       newItem: () => newItemFor(path),
       addLabel: `新增${label}`,
-      summaryOf: summarize,
+      summaryOf: (item, index) => itemSummary(item, index),
     });
   }
 
@@ -734,11 +805,13 @@
    * 核心：按数据形状分派。
    *
    *  bilingual 对象            → bilingualField
-   *  数组                      → listEditor（元素再递归回本函数）
+   *  数组                      → listEditor（元素再递归回本函数；opts.inline 时直接摊开）
    *  普通对象                  → 逐键递归（带点号的键按前缀分组）
    *  字符串                    → <input> / <textarea> / <select> / 图片输入框
    *  数字                      → <input type=number>，只有合法数字才写回（见 numberField）
    *  布尔                      → <input type=checkbox>，写回 true/false
+   *
+   * opts.inline：当前渲染在抽屉里——嵌套数组用 inline 形态（字段摊开，不再套抽屉）。
    */
   function renderNode(path, value, key, opts) {
     const label = labelFor(path, key);
@@ -746,7 +819,7 @@
       return bilingualField(label, path, () => getPath(path), setPath,
         { long: isLongKey(path, key) });
     }
-    if (Array.isArray(value)) return renderList(path, key);
+    if (Array.isArray(value)) return renderList(path, key, opts);
     if (value !== null && typeof value === 'object') return renderObject(path, value, key, opts);
     if (typeof value === 'boolean') return boolField(label, path, value);
     if (typeof value === 'number') return numberField(label, path, value);
@@ -781,6 +854,8 @@
   function renderTab(tab) {
     currentTab = tab;
     publishApi = null;
+    // 切页前先关掉抽屉：抽屉里的深拷贝绑定的是当前列表的路径，留着会指向错误条目。
+    if (NS.closeDrawer) NS.closeDrawer();
     // 离开媒体库时把粘贴接管摘掉（media.js 的 document 级 paste 监听器只绑一次，
     // 靠 activeMedia 指向「当前挂载的实例」来路由，destroy() 就是把指针清空）。
     if (mediaApi) {
@@ -1100,7 +1175,9 @@
 
   function setBusy(value) {
     busy = value;
-    [btnSave, btnBuild, btnPublish].forEach((btn) => { btn.disabled = value; });
+    [btnPreviewSite, btnSave, btnBuild, btnPublish].forEach((btn) => {
+      if (btn) btn.disabled = value;
+    });
   }
 
   async function withBusy(fn) {
@@ -1112,6 +1189,20 @@
       setBusy(false);
     }
   }
+
+  /**
+   * 预览 = 保存 → 构建 → 打开 /preview/index.html（只读，走同一份 token 鉴权）。
+   * 构建失败时 doBuild 已经把错误放进错误面板，这里不打开窗口。
+   * 浏览器拦截弹窗时 window.open 返回 null，明确提示用户放行。
+   */
+  async function doPreview() {
+    if (!(await doSave())) return;
+    if (!(await doBuild())) return;
+    const win = window.open('/preview/index.html', '_blank');
+    if (!win) toast('预览窗口被拦截，请允许弹窗后重试', 'error');
+  }
+
+  btnPreviewSite.addEventListener('click', () => withBusy(doPreview));
 
   btnSave.addEventListener('click', () => withBusy(async () => { await doSave(); }));
 
@@ -1134,6 +1225,9 @@
     if (!(event.ctrlKey || event.metaKey)) return;
     if (event.key.toLowerCase() !== 's') return;
     event.preventDefault();
+    // 抽屉打开时 Ctrl+S 只保存抽屉（fields.js 在捕获阶段已经处理并阻止冒泡），
+    // 这里再兜一层：绝不能在编辑一条时把整页内容提交上去。
+    if (NS.isDrawerOpen && NS.isDrawerOpen()) return;
     withBusy(async () => { await doSave(); });
   });
 
