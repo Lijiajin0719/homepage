@@ -53,6 +53,20 @@ SAFE_NAME_RE = re.compile(r"[^a-z0-9]+")
 mimetypes.add_type("image/webp", ".webp")
 
 
+def _mask_remote(remote: str) -> str:
+    """I2：命中凭据时把 `scheme://user:token@host/path` 掩码成 `scheme://***@host/path`。
+
+    只去掉 CREDENTIAL_RE 匹配到的那一段（user:token@），主机与路径原样保留，
+    前端仍能看到「推到哪个仓库」。Ruling 40 只拦了「发布」，没拦「泄漏」——
+    /api/status 原样返回 remote，等于把 token 送进浏览器。
+    """
+    match = CREDENTIAL_RE.match(remote)
+    if not match:
+        return remote
+    scheme = remote[:remote.index("://")]
+    return f"{scheme}://***@{remote[match.end():]}"
+
+
 def _slugify(name: str) -> str:
     stem = Path(name).stem.lower()
     return SAFE_NAME_RE.sub("-", stem).strip("-") or "image"
@@ -91,11 +105,19 @@ def create_app(root: Path) -> Flask:
         supplied = (request.headers.get("X-Admin-Token")
                     or request.args.get("token")
                     or request.cookies.get("admin_token"))
-        if supplied != token:
+        # I4：常量时间比较。逐字符 `!=` 会在首个不同字符处提前返回，
+        # 理论上可被时序侧信道逐字节爆破；compare_digest 消除这个差异。
+        # 两边都 encode 成 bytes：compare_digest 对 str 只接受 ASCII，
+        # ADMIN_TOKEN 里若有非 ASCII 字符会直接抛 TypeError 变成 500。
+        if not secrets.compare_digest((supplied or "").encode("utf-8"),
+                                      token.encode("utf-8")):
             return jsonify({"status": "error", "message": "未授权"}), 403
+        # I5：写方法必须带 Origin 且同源。原来的 `if origin and origin != ...`
+        # 在 Origin 缺失时直接放行（fail-open），实测不带 Origin 的 POST 返回 200。
+        # 浏览器对非 GET/HEAD 的 fetch 一定会发 Origin，所以这里要求它存在是安全的。
         if request.method in ("POST", "PUT", "DELETE"):
             origin = request.headers.get("Origin")
-            if origin and origin != f"http://{request.host}":
+            if not origin or origin != f"http://{request.host}":
                 return jsonify({"status": "error", "message": "跨源请求被拒绝"}), 403
         return None
 
@@ -107,10 +129,20 @@ def create_app(root: Path) -> Flask:
         return hashlib.sha256(content_file.read_bytes()).hexdigest()
 
     def _atomic_write(data: dict) -> None:
-        """临时文件 + os.replace：中途失败不会留下半截 content.json。"""
+        """临时文件 + os.replace：中途失败不会留下半截 content.json。
+
+        I3：异常路径必须清理临时文件。Windows 下目标被编辑器占用时 os.replace
+        会失败，残留的 content.json.tmp 会被下一次发布流程的 `git add -A`
+        当成正常文件提交进仓库。清理后原样重新抛出，不吞异常。
+        """
         tmp = content_file.with_suffix(".json.tmp")
-        tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        os.replace(tmp, content_file)
+        try:
+            tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n",
+                           encoding="utf-8")
+            os.replace(tmp, content_file)
+        except BaseException:
+            tmp.unlink(missing_ok=True)
+            raise
 
     def _backup() -> str:
         """把当前 content.json 备份一份，返回备份文件名。
@@ -199,12 +231,21 @@ def create_app(root: Path) -> Flask:
         render_site(root, content)
         (root / "sitemap.xml").write_text(sitemap_xml(content), encoding="utf-8")
         (root / "robots.txt").write_text(robots_txt(content), encoding="utf-8")
-        # 写 .build-stamp：否则 /api/status 的 build_fresh 永远是 False
-        # （简报漏了这一行，Ruling 38 的 build_fresh 就没有意义了）。
-        stamp_file.write_text(json.dumps({"content_sha256": _content_sha()}), encoding="utf-8")
+        # M8：只有校验通过才写 .build-stamp。原来的写法在 check_site 之前就落章，
+        # 构建被拦（errors 非空）后 /api/status 的 build_fresh 仍然是 true，
+        # 前端会误以为产物是新的。顺序改成「先校验，通过才盖章」。
         report = check_site(root, content)
+        if not report.errors:
+            stamp_file.write_text(json.dumps({"content_sha256": _content_sha()}),
+                                  encoding="utf-8")
         return jsonify({"status": "ok" if not report.errors else "error",
                         "errors": report.errors, "warnings": report.warnings})
+
+    # M6：MAX_CONTENT_LENGTH 先于 len(raw) > MAX_UPLOAD 触发，Flask 默认给 413
+    # 的 HTML 错误页，前端 resp.json() 会直接抛异常。这里补一个 JSON 错误页。
+    @app.errorhandler(413)
+    def _too_large(_exc):
+        return jsonify({"status": "error", "message": "文件超过 8MB"}), 413
 
     # ---------- 图片 ----------
     @app.get("/api/images")
@@ -240,9 +281,17 @@ def create_app(root: Path) -> Flask:
             if fmt == "JPEG" and img.mode != "RGB":
                 img = img.convert("RGB")
             images_dir.mkdir(parents=True, exist_ok=True)
-            name = f"{_slugify(file.filename)}-{int(time.time())}{FORMAT_EXT[fmt]}"
+            # M9：秒级时间戳在同一秒内上传同名文件会静默覆盖，补毫秒（与备份名同风格）。
+            now = time.time()
+            name = (f"{_slugify(file.filename)}-"
+                    f"{time.strftime('%Y%m%d-%H%M%S', time.localtime(now))}"
+                    f"-{int(now * 1000) % 1000:03d}{FORMAT_EXT[fmt]}")
             # convert() 返回新对象，.format 会变成 None，所以格式必须显式传。
             img.save(images_dir / name, format=fmt, optimize=True)
+        except Image.DecompressionBombError:
+            # I1：DecompressionBombError 直接继承 Exception，不在下面的元组里，
+            # 68 字节的 PNG 声称 30000×30000 会变成 500 + 完整 traceback 回给客户端。
+            return jsonify({"status": "error", "message": "图片像素数过大，已拒绝"}), 400
         except (UnidentifiedImageError, OSError, ValueError) as exc:
             return jsonify({"status": "error", "message": f"图片无法处理：{exc}"}), 400
         return jsonify({"status": "ok", "path": f"assets/images/{name}"})
@@ -292,11 +341,13 @@ def create_app(root: Path) -> Flask:
         _, out, _ = run_git("status", "--porcelain")
         files = [line for line in out.splitlines() if line]
         remote = _remote_url()
+        has_credentials = bool(CREDENTIAL_RE.match(remote))
         return jsonify({
             "status": "ok",
             "files": files,
-            "remote": remote,
-            "remote_has_credentials": bool(CREDENTIAL_RE.match(remote)),
+            # I2：响应体里绝不出现凭据本体，remote_has_credentials 仍然如实报告。
+            "remote": _mask_remote(remote),
+            "remote_has_credentials": has_credentials,
             "build_fresh": _build_fresh(),
         })
 
@@ -324,12 +375,14 @@ def create_app(root: Path) -> Flask:
         render_site(root, content)
         (root / "sitemap.xml").write_text(sitemap_xml(content), encoding="utf-8")
         (root / "robots.txt").write_text(robots_txt(content), encoding="utf-8")
-        stamp_file.write_text(json.dumps({"content_sha256": _content_sha()}), encoding="utf-8")
         report = check_site(root, content)
         if report.errors:
             return jsonify({"status": "error", "errors": report.errors,
                             "warnings": report.warnings,
                             "message": "构建校验未通过，未提交也未推送，请先修复后重试"}), 400
+        # M8：校验通过才写 .build-stamp，否则被拦的构建也会被标记成「新鲜」。
+        stamp_file.write_text(json.dumps({"content_sha256": _content_sha()}),
+                              encoding="utf-8")
 
         # Ruling 39：发布用当前分支，不写死 main。
         branch = _current_branch()
@@ -369,10 +422,21 @@ def create_app(root: Path) -> Flask:
                           "stdout": "工作区干净，跳过提交", "stderr": ""})
 
         if has_upstream and not step("rebase", "rebase", f"origin/{branch}"):
-            run_git("rebase", "--abort")
+            # Ruling 59：冲突清单必须在 rebase --abort **之前**取。abort 会把工作区
+            # 恢复到变基前，冲突标记随之消失，abort 之后再查 --diff-filter=U
+            # 永远是空列表。保持用 git diff（不加 --cached）。
             _, conflicts, _ = run_git("diff", "--name-only", "--diff-filter=U")
+            conflict_list = [c for c in conflicts.splitlines() if c]
+            # M11：abort 的返回码要检查，否则「已放弃变基并恢复原状」可能是在撒谎。
+            abort_code, abort_out, abort_err = run_git("rebase", "--abort")
+            steps.append({"step": "rebase --abort", "code": abort_code,
+                          "stdout": abort_out, "stderr": abort_err})
+            if abort_code != 0:
+                return jsonify({"status": "error", "steps": steps,
+                                "conflicts": conflict_list,
+                                "message": "变基失败且自动恢复也失败，请手动检查仓库状态"}), 409
             return jsonify({"status": "error", "steps": steps,
-                            "conflicts": [c for c in conflicts.splitlines() if c],
+                            "conflicts": conflict_list,
                             "message": "与远程冲突，已放弃变基并恢复原状，请先手动处理冲突"}), 409
 
         if not step("push", "push", "-u", "origin", branch):

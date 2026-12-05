@@ -6,3 +6,6 @@ __pycache__/
 .admin-token
 .build-stamp
 content.v1.json
+# I3：_atomic_write 的临时文件。os.replace 失败时会残留，必须挡住，
+# 否则下一次发布流程的 `git add -A` 会把它提交进仓库。
+*.json.tmp
