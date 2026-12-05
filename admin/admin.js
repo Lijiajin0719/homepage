@@ -1,0 +1,962 @@
+// admin/admin.js —— 后台入口：状态、按数据形状自动生成的渲染器、保存/构建/发布。
+//
+// 设计要点：
+//  1. renderNode(path, value) 按 value 的形状分派，content.json 里每一个叶子字段
+//     都能编辑；以后 content.json 加字段不需要改这里的代码。
+//  2. 鉴权完全靠 `/` 路由种下的 admin_token cookie（httponly + SameSite=Strict）。
+//     这里只带 credentials: 'same-origin'，不碰任何 token。
+//  3. 所有请求走 api()，403 时在页面顶部亮出常驻横幅而不是静默失败。
+//  4. 经典脚本（非 ES module）的原因见 fields.js 顶部说明。
+
+(function (NS) {
+  'use strict';
+
+  const el = NS.el;
+  const makeButton = NS.makeButton;
+  const bilingualField = NS.bilingualField;
+  const listEditor = NS.listEditor;
+  const initMedia = NS.initMedia;
+  const openPicker = NS.openPicker;
+  const initPublish = NS.initPublish;
+
+  // ---------------------------------------------------------------- 状态
+
+  const panel = document.querySelector('#panel');
+  const tabsEl = document.querySelector('#tabs');
+  const dirtyFlag = document.querySelector('#dirty-flag');
+  const meter = document.querySelector('#meter');
+  const btnSave = document.querySelector('#btn-save');
+  const btnBuild = document.querySelector('#btn-build');
+  const btnPublish = document.querySelector('#btn-publish');
+
+  let content = null;      // content.json 的内存副本
+  let dirty = false;
+  let busy = false;
+  let currentTab = 'profile';
+  let publishApi = null;
+
+  // ---------------------------------------------------------------- 字段名 → 中文标签
+  //
+  // 查找顺序：完整点号路径 → 数字段换成 [] 的模式路径 → 真实键名 → 回退原始键名。
+  // 映射缺失时回退显示原始键名，绝不静默隐藏字段。
+
+  const LABELS = {
+    // 顶层 / 容器
+    site: '站点',
+    ui: '界面文案',
+    profile: '个人信息',
+    education: '教育经历',
+    news: '最新动态',
+    interests: '研究兴趣',
+    publications: '论文',
+    research: '研究项目',
+    achievements: '获奖与成果',
+    funding: '科研基金',
+    opensource: '开源项目',
+    counter: '访问统计',
+    competitions: '学科竞赛',
+    patent: '发明专利',
+    software: '软件著作权',
+    conference: '学术会议',
+    links: '社交链接',
+    stats: '统计数字',
+    badges: '徽章',
+    paragraphs: '段落',
+    // 精确路径覆盖（同一个键名在不同位置含义不同）
+    'profile.name': '姓名',
+    'profile.title': '头衔',
+    'profile.affiliation': '单位',
+    'profile.statement': '一句话定位',
+    'profile.basic': '基本信息',
+    'profile.avatar': '头像',
+    'profile.email': '邮箱',
+    'profile.phone': '电话',
+    'achievements.software[].name': '名称',
+    'opensource[].name': '名称',
+    'research[].paragraphs[].label': '小标题',
+    'research[].paragraphs[].text': '正文',
+    // 末段键
+    name: '姓名',
+    title: '标题',
+    affiliation: '单位',
+    statement: '一句话定位',
+    basic: '基本信息',
+    avatar: '头像',
+    email: '邮箱',
+    phone: '电话',
+    date: '时间',
+    school: '学校',
+    dept: '院系',
+    note: '备注',
+    authors: '作者',
+    venue: '期刊会议',
+    year: '年份',
+    category: '类别',
+    doi: 'DOI',
+    pdf: 'PDF',
+    code: '代码',
+    arxiv: 'arXiv',
+    bibtex: 'BibTeX',
+    section: '方向',
+    section_title: '方向标题',
+    image: '图片',
+    number: '编号',
+    inventors: '发明人',
+    desc: '描述',
+    report: '报告题目',
+    extra: '补充说明',
+    level: '级别',
+    text: '文本',
+    url: '地址',
+    id: '标识',
+    tone: '色调',
+    endpoint: '端点',
+    provider: '提供方',
+    show_total: '显示总数',
+    label: '标签',
+    value: '数值',
+    icon: '图标',
+  };
+
+  // ---------------------------------------------------------------- 枚举 / 长文本 / 图片
+
+  // 键名（末段）命中即渲染成 <select>。value 必须是后端 validate() 认的原始取值。
+  const ENUM_FIELDS = {
+    category: [
+      { value: 'published', label: 'published（已接收）' },
+      { value: 'conference', label: 'conference（会议论文）' },
+      { value: 'review', label: 'review（审稿中）' },
+    ],
+    section: [
+      { value: 'fpm', label: 'fpm（傅里叶叠层显微）' },
+      { value: 'photoacoustic', label: 'photoacoustic（光声）' },
+      { value: 'sperm', label: 'sperm（精子分析）' },
+      { value: 'ultrasound', label: 'ultrasound（超声）' },
+    ],
+    tone: [
+      { value: 'blue', label: 'blue（蓝）' },
+      { value: 'green', label: 'green（绿）' },
+      { value: 'yellow', label: 'yellow（黄）' },
+      { value: 'gray', label: 'gray（灰）' },
+    ],
+    level: [
+      { value: 'gold', label: 'gold（金奖）' },
+      { value: 'silver', label: 'silver（银奖）' },
+      { value: 'other', label: 'other（其他）' },
+    ],
+  };
+
+  // 这些键名（或值长度 > 120）用 <textarea rows=4>。
+  const LONG_KEYS = new Set(['bibtex', 'statement']);
+
+  // 字段名是这两个，或值以 assets/images/ 开头 → 挂 datalist#media-paths 并给「选图」按钮。
+  const IMAGE_KEYS = new Set(['avatar', 'image']);
+  const IMAGE_PREFIX = 'assets/images/';
+
+  // ---------------------------------------------------------------- 路径读写
+
+  function hasOwn(node, key) {
+    return node !== null && typeof node === 'object'
+      && Object.prototype.hasOwnProperty.call(node, key);
+  }
+
+  /**
+   * 把点号路径解析成 {parent, key}。
+   *
+   * content.ui 的键本身就带点号（"nav.home"、"about.funding.item1"），
+   * 朴素的 path.split('.') 逐段下钻会直接解析失败。这里在每一层**从长到短**试
+   * 候选键并回溯，优先吃掉最长的那个键，所以 ui.nav.home.zh 能正确落到
+   * content.ui["nav.home"]["zh"]。
+   */
+  function resolve(path) {
+    const parts = path.split('.');
+    const last = parts.length - 1;
+
+    const walk = (node, i) => {
+      if (i > last) return null;
+      if (i === last) return hasOwn(node, parts[i]) ? { parent: node, key: parts[i] } : null;
+      for (let j = last; j >= i; j -= 1) {
+        const key = parts.slice(i, j + 1).join('.');
+        if (!hasOwn(node, key)) continue;
+        if (j === last) return { parent: node, key };
+        const found = walk(node[key], j + 1);
+        if (found) return found;
+      }
+      return null;
+    };
+    return walk(content, 0);
+  }
+
+  function getPath(path) {
+    const hit = resolve(path);
+    return hit ? hit.parent[hit.key] : undefined;
+  }
+
+  const warnedPaths = new Set();
+
+  function setPath(path, value) {
+    const hit = resolve(path);
+    if (!hit) {
+      if (!warnedPaths.has(path)) {
+        warnedPaths.add(path);
+        showErrors('字段路径无法解析', [`${path} 在 content.json 里找不到对应字段，本次修改未写入。`]);
+      }
+      return false;
+    }
+    hit.parent[hit.key] = value;
+    markDirty();
+    return true;
+  }
+
+  function join(path, key) {
+    return path ? `${path}.${key}` : key;
+  }
+
+  /** 数字段换成 [] 的模式路径，用来查「这一类条目」的标签。 */
+  function normalize(path) {
+    return path.replace(/(^|\.)(\d+)(?=\.|$)/g, '$1[]');
+  }
+
+  function labelFor(path, key) {
+    if (LABELS[path]) return LABELS[path];
+    const pattern = normalize(path);
+    if (LABELS[pattern]) return LABELS[pattern];
+    if (LABELS[key]) return LABELS[key];
+    return key; // 映射缺失时回退原始键名，不静默隐藏字段
+  }
+
+  function lastSegment(path) {
+    const parts = path.split('.');
+    return parts[parts.length - 1];
+  }
+
+  // ---------------------------------------------------------------- 新增条目模板
+  //
+  // 「新增」必须推入字段齐全的条目，否则 validate() 会因为缺 id / category / year
+  // 立刻报错、用户无从下手。查不到模板时退化成「按现有条目的键并集生成骨架」。
+
+  function emptyBilingual() {
+    return { zh: '', en: '' };
+  }
+
+  function nextId(prefix, listPath) {
+    const list = getPath(listPath);
+    const used = new Set();
+    if (Array.isArray(list)) {
+      list.forEach((item) => {
+        if (item && typeof item === 'object' && typeof item.id === 'string') used.add(item.id);
+      });
+    }
+    let n = 1;
+    while (used.has(`${prefix}-${n}`)) n += 1;
+    return `${prefix}-${n}`;
+  }
+
+  const NEW_ITEM = {
+    publications: () => ({
+      id: nextId('pub', 'publications'),
+      year: new Date().getFullYear(),
+      category: 'published',
+      title: emptyBilingual(),
+      authors: '',
+      venue: emptyBilingual(),
+      doi: '',
+      pdf: '',
+      code: '',
+      arxiv: '',
+      bibtex: '',
+      badges: [],
+    }),
+    research: () => ({
+      id: nextId('res', 'research'),
+      section: 'ultrasound',
+      section_title: emptyBilingual(),
+      title: emptyBilingual(),
+      image: '',
+      // validate() 要求 paragraphs 非空，模板里先带一段。
+      paragraphs: [{ label: emptyBilingual(), text: emptyBilingual() }],
+      badges: [],
+    }),
+    education: () => ({
+      date: emptyBilingual(),
+      school: emptyBilingual(),
+      dept: emptyBilingual(),
+      note: emptyBilingual(),
+    }),
+    news: () => ({ date: '', text: emptyBilingual() }),
+    interests: () => emptyBilingual(),
+    funding: () => emptyBilingual(),
+    competitions: () => ({ level: 'other', text: emptyBilingual() }),
+    software: () => ({ name: emptyBilingual(), number: '' }),
+    badges: () => ({ tone: 'blue', text: emptyBilingual() }),
+    paragraphs: () => ({ label: emptyBilingual(), text: emptyBilingual() }),
+    opensource: () => ({ id: '', name: emptyBilingual(), desc: emptyBilingual(), url: '' }),
+    links: () => ({ id: '', label: '', url: '', icon: '' }),
+    stats: () => ({ value: '', label: emptyBilingual() }),
+  };
+
+  /** 把一个现值「清空」成同形状的骨架。 */
+  function skeleton(value) {
+    if (Array.isArray(value)) return [];
+    if (value && typeof value === 'object') {
+      const out = {};
+      Object.keys(value).forEach((k) => { out[k] = skeleton(value[k]); });
+      return out;
+    }
+    if (typeof value === 'number') return 0;
+    if (typeof value === 'boolean') return false;
+    return '';
+  }
+
+  /** 取所有现有条目的键并集生成骨架，异构条目也不会漏字段。 */
+  function skeletonFromItems(items) {
+    const out = {};
+    items.forEach((item) => {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) return;
+      Object.keys(item).forEach((k) => {
+        if (!Object.prototype.hasOwnProperty.call(out, k)) out[k] = skeleton(item[k]);
+      });
+    });
+    return out;
+  }
+
+  function newItemFor(path) {
+    const tpl = NEW_ITEM[path] || NEW_ITEM[lastSegment(path)];
+    if (tpl) return tpl();
+    const list = getPath(path);
+    if (Array.isArray(list) && list.length) {
+      const first = list[0];
+      if (first && typeof first === 'object' && !Array.isArray(first)) return skeletonFromItems(list);
+      return skeleton(first);
+    }
+    return {};
+  }
+
+  // ---------------------------------------------------------------- 形状判定
+
+  function isBilingual(value) {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+    const keys = Object.keys(value);
+    if (!keys.length) return false;
+    return keys.every((k) => (k === 'zh' || k === 'en') && typeof value[k] === 'string');
+  }
+
+  function isLongKey(path, key) {
+    return LONG_KEYS.has(key) || lastSegment(path) === 'statement';
+  }
+
+  function isImageField(key, value) {
+    return IMAGE_KEYS.has(key) || value.startsWith(IMAGE_PREFIX);
+  }
+
+  // ---------------------------------------------------------------- 叶子控件
+
+  function fieldWrap(label) {
+    const wrap = el('div', 'field');
+    wrap.append(el('label', 'field-label', label));
+    return wrap;
+  }
+
+  function textField(label, path, value, key) {
+    const wrap = fieldWrap(label);
+
+    const options = ENUM_FIELDS[key];
+    if (options) {
+      const select = el('select');
+      select.dataset.path = path;
+      const list = options.slice();
+      // 当前值不在预设里（例如手工写进 content.json 的新取值）时补一个选项，
+      // 否则 <select> 会把它悄悄丢掉。
+      if (!list.some((o) => o.value === value)) {
+        list.unshift({ value, label: `${value}（当前值，不在预设内）` });
+      }
+      list.forEach((opt) => {
+        const node = el('option', null, opt.label);
+        node.value = opt.value;
+        if (opt.value === value) node.selected = true;
+        select.append(node);
+      });
+      select.addEventListener('change', () => setPath(path, select.value));
+      wrap.append(select);
+      return wrap;
+    }
+
+    const image = isImageField(key, value);
+    const long = isLongKey(path, key) || value.length > 120;
+    const input = el(long ? 'textarea' : 'input');
+    if (long) input.rows = 4;
+    else input.type = 'text';
+    input.value = value;
+    input.dataset.path = path;
+    if (image) input.setAttribute('list', 'media-paths');
+
+    const commit = () => setPath(path, input.value);
+    input.addEventListener('input', commit);
+    wrap.append(input);
+
+    if (image) {
+      const row = el('div', 'field-inline');
+      const pick = makeButton('从媒体库选择', 'btn btn-small', () => {
+        openPicker({
+          api,
+          onPick: (picked) => {
+            input.value = picked;
+            commit();
+          },
+          onError: (msg) => showErrors('媒体库', [msg]),
+        });
+      });
+      const preview = el('img', 'image-preview');
+      preview.alt = '';
+      preview.loading = 'lazy';
+      preview.hidden = true;
+      const syncPreview = () => {
+        const text = input.value.trim();
+        preview.hidden = !text;
+        if (text) preview.src = `/${text.replace(/^\/+/, '')}`;
+      };
+      input.addEventListener('input', syncPreview);
+      syncPreview();
+      row.append(pick, preview);
+      wrap.append(row);
+    }
+    return wrap;
+  }
+
+  function numberField(label, path, value) {
+    const wrap = fieldWrap(label);
+    const input = el('input');
+    input.type = 'number';
+    input.step = '1';
+    input.value = String(value);
+    input.dataset.path = path;
+    // 必须写回数字：publications[].year 是整数，写成字符串 validate() 会报错。
+    input.addEventListener('input', () => setPath(path, Number(input.value)));
+    wrap.append(input);
+    return wrap;
+  }
+
+  function boolField(label, path, value) {
+    const wrap = el('div', 'field field-inline');
+    const input = el('input');
+    input.type = 'checkbox';
+    input.checked = value === true;
+    input.dataset.path = path;
+    input.id = `bool-${path.replace(/[^a-zA-Z0-9]+/g, '-')}`;
+    input.addEventListener('change', () => setPath(path, input.checked));
+    const text = el('label', 'field-label', label);
+    text.htmlFor = input.id;
+    wrap.append(input, text);
+    return wrap;
+  }
+
+  function nullField(label, path) {
+    const wrap = fieldWrap(label);
+    const input = el('input');
+    input.type = 'text';
+    input.value = '';
+    input.placeholder = '当前是 null，填写后保存为字符串';
+    input.addEventListener('input', () => setPath(path, input.value));
+    wrap.append(input);
+    return wrap;
+  }
+
+  // ---------------------------------------------------------------- 容器渲染
+
+  function renderObject(path, value, key, opts) {
+    const options = opts || {};
+    const wrap = el('div', options.noTitle ? 'obj' : 'obj obj-card');
+    if (!options.noTitle) wrap.append(el('h3', 'obj-title', labelFor(path, key)));
+
+    const keys = Object.keys(value);
+    if (!keys.length) {
+      // 空对象既不是双语也没有任何键可渲染。直说，而不是留一块空白让用户以为坏了。
+      wrap.append(el('p', 'muted',
+        '（空对象：这个列表既没有内置模板，也没有现成条目可以参考字段结构。'
+        + '请先在 content.json 里补一条，再回到后台编辑。）'));
+      return wrap;
+    }
+
+    const body = el('div', 'obj-body');
+    const plain = [];
+    const groups = new Map();
+    keys.forEach((childKey) => {
+      const childValue = value[childKey];
+      const dot = childKey.indexOf('.');
+      if (dot > 0) {
+        // 带点号的键（content.ui 就是这样）按前缀分组，否则 49 个键平铺成一长条。
+        const prefix = childKey.slice(0, dot);
+        if (!groups.has(prefix)) groups.set(prefix, []);
+        groups.get(prefix).push([childKey, childValue]);
+      } else {
+        plain.push([childKey, childValue]);
+      }
+    });
+
+    plain.forEach(([childKey, childValue]) => {
+      body.append(renderNode(join(path, childKey), childValue, childKey));
+    });
+    groups.forEach((entries, prefix) => {
+      const group = el('div', 'obj-group');
+      group.append(el('h4', 'obj-group-title', `${prefix}（${entries.length} 项）`));
+      const groupBody = el('div', 'obj-body');
+      entries.forEach(([childKey, childValue]) => {
+        groupBody.append(renderNode(join(path, childKey), childValue, childKey));
+      });
+      group.append(groupBody);
+      body.append(group);
+    });
+
+    wrap.append(body);
+    return wrap;
+  }
+
+  function summarize(item) {
+    if (item === null || item === undefined) return '';
+    if (typeof item !== 'object') return String(item);
+    if (Array.isArray(item)) return `（${item.length} 项）`;
+    if (isBilingual(item)) return item.zh || item.en || '';
+
+    const read = (v) => {
+      if (typeof v === 'string') return v;
+      if (isBilingual(v)) return v.zh || v.en || '';
+      return '';
+    };
+    const order = ['id', 'title', 'name', 'text', 'school', 'label', 'url', 'value', 'number'];
+    const parts = [];
+    order.forEach((k) => {
+      if (parts.length >= 2) return;
+      const text = read(item[k]).trim();
+      if (text) parts.push(text);
+    });
+    if (!parts.length) {
+      Object.keys(item).some((k) => {
+        const text = read(item[k]).trim();
+        if (!text) return false;
+        parts.push(`${k}: ${text}`);
+        return true;
+      });
+    }
+    const line = parts.join(' · ');
+    return line.length > 100 ? `${line.slice(0, 100)}…` : line;
+  }
+
+  function renderList(path, key) {
+    const label = labelFor(path, key);
+    return listEditor({
+      label,
+      path,
+      getItems: () => getPath(path),
+      onChange: (p, next) => setPath(p, next),
+      renderItem: (item, index, itemPath) =>
+        renderNode(itemPath, getPath(itemPath), key, { noTitle: true }),
+      newItem: () => newItemFor(path),
+      addLabel: `新增${label}`,
+      summaryOf: summarize,
+    });
+  }
+
+  /**
+   * 核心：按数据形状分派。
+   *
+   *  bilingual 对象            → bilingualField
+   *  数组                      → listEditor（元素再递归回本函数）
+   *  普通对象                  → 逐键递归（带点号的键按前缀分组）
+   *  字符串                    → <input> / <textarea> / <select> / 图片输入框
+   *  数字                      → <input type=number>，写回 Number()
+   *  布尔                      → <input type=checkbox>，写回 true/false
+   */
+  function renderNode(path, value, key, opts) {
+    const label = labelFor(path, key);
+    if (isBilingual(value)) {
+      return bilingualField(label, path, () => getPath(path), setPath,
+        { long: isLongKey(path, key) });
+    }
+    if (Array.isArray(value)) return renderList(path, key);
+    if (value !== null && typeof value === 'object') return renderObject(path, value, key, opts);
+    if (typeof value === 'boolean') return boolField(label, path, value);
+    if (typeof value === 'number') return numberField(label, path, value);
+    if (value === null) return nullField(label, path);
+    return textField(label, path, String(value), key);
+  }
+
+  // ---------------------------------------------------------------- 标签页
+
+  const TAB_KEYS = {
+    profile: ['profile'],
+    education: ['education', 'news', 'interests', 'funding'],
+    publications: ['publications'],
+    research: ['research'],
+    achievements: ['achievements'],
+    opensource: ['opensource'],
+    ui: ['ui'],
+    site: ['site'],
+  };
+
+  const KNOWN_TOP = new Set(
+    Object.keys(TAB_KEYS).reduce((acc, k) => acc.concat(TAB_KEYS[k]), []),
+  );
+
+  function renderTopSection(key) {
+    const section = el('section', 'top-section');
+    section.append(el('h2', 'top-title', labelFor(key, key)));
+    section.append(renderNode(key, content[key], key, { noTitle: true }));
+    return section;
+  }
+
+  function renderTab(tab) {
+    currentTab = tab;
+    publishApi = null;
+    panel.replaceChildren();
+
+    if (tab === 'media') {
+      const wrap = el('div', 'tab-body');
+      panel.append(wrap);
+      const mediaApi = initMedia(wrap, {
+        api,
+        isActive: () => currentTab === 'media',
+        onPick: (path) => copyPath(path),
+        onError: (msg) => showErrors('媒体库操作失败', [msg]),
+        onUploaded: async (path) => {
+          toast(`已上传 ${path}`);
+          await refreshMediaPaths();
+        },
+        onDeleted: async (name) => {
+          toast(`已删除 ${name}`);
+          await refreshMediaPaths();
+        },
+      });
+      mediaApi.refresh();
+      return;
+    }
+
+    if (tab === 'publish') {
+      const wrap = el('div', 'tab-body');
+      panel.append(wrap);
+      publishApi = initPublish(wrap, {
+        api,
+        onError: (title, errors) => showErrors(title, errors),
+        onRestored: async () => { await reloadContent(); },
+      });
+      publishApi.refresh();
+      return;
+    }
+
+    const frag = document.createDocumentFragment();
+    (TAB_KEYS[tab] || []).forEach((key) => {
+      if (!hasOwn(content, key)) return;
+      frag.append(renderTopSection(key));
+    });
+    // 以后 content.json 加了新的顶层键，这里兜底渲染出来，不会静默消失。
+    if (tab === 'site') {
+      const extras = Object.keys(content).filter((k) => !KNOWN_TOP.has(k));
+      if (extras.length) {
+        const section = el('section', 'top-section');
+        section.append(el('h2', 'top-title', '其他顶层字段'));
+        extras.forEach((key) => section.append(renderTopSection(key)));
+        frag.append(section);
+      }
+    }
+    panel.append(frag);
+  }
+
+  function switchTab(tab) {
+    Array.prototype.forEach.call(
+      tabsEl.querySelectorAll('button[data-tab]'),
+      (btn) => btn.classList.toggle('active', btn.dataset.tab === tab),
+    );
+    renderTab(tab);
+  }
+
+  tabsEl.addEventListener('click', (event) => {
+    const btn = event.target.closest('button[data-tab]');
+    if (btn) switchTab(btn.dataset.tab);
+  });
+
+  // ---------------------------------------------------------------- 未保存提醒 / 翻译完整度
+
+  function setDirty(value) {
+    dirty = value;
+    dirtyFlag.hidden = !value;
+  }
+
+  function markDirty() {
+    setDirty(true);
+    updateMeter();
+  }
+
+  function updateMeter() {
+    let total = 0;
+    let filled = 0;
+    const walk = (node) => {
+      if (Array.isArray(node)) {
+        node.forEach(walk);
+        return;
+      }
+      if (node && typeof node === 'object') {
+        const keys = Object.keys(node);
+        if (keys.length && keys.every((k) => k === 'zh' || k === 'en')) {
+          total += 1;
+          if (String(node.en || '').trim()) filled += 1;
+          return;
+        }
+        keys.forEach((k) => walk(node[k]));
+      }
+    };
+    walk(content);
+    meter.textContent = `英文翻译 ${filled}/${total}`;
+    meter.classList.toggle('incomplete', filled < total);
+  }
+
+  window.addEventListener('beforeunload', (event) => {
+    if (!dirty) return;
+    event.preventDefault();
+    event.returnValue = '';
+  });
+
+  // ---------------------------------------------------------------- 错误面板 / 提示条
+
+  const errorPanel = document.querySelector('#error-panel');
+  const errorTitle = document.querySelector('#error-title');
+  const errorList = document.querySelector('#error-list');
+  const warnBox = document.querySelector('#warn-box');
+  const warnSummary = document.querySelector('#warn-summary');
+  const warnList = document.querySelector('#warn-list');
+  const toastEl = document.querySelector('#toast');
+  const authBanner = document.querySelector('#auth-banner');
+
+  document.querySelector('#error-close').addEventListener('click', hideErrors);
+
+  /** 页面内可见的错误面板；errors / warnings 逐条用 textContent 渲染。 */
+  function showErrors(title, errors, warnings) {
+    const errs = errors || [];
+    const warns = warnings || [];
+    errorTitle.textContent = title;
+    errorList.replaceChildren();
+    errs.forEach((line) => errorList.append(el('li', null, line)));
+    errorList.hidden = errs.length === 0;
+
+    warnList.replaceChildren();
+    warns.forEach((line) => warnList.append(el('li', null, line)));
+    warnBox.hidden = warns.length === 0;
+    warnSummary.textContent = `警告 ${warns.length} 条`;
+    warnBox.open = errs.length === 0;
+
+    errorPanel.classList.toggle('notice-error', errs.length > 0);
+    errorPanel.classList.toggle('notice-warn', errs.length === 0);
+    errorPanel.hidden = false;
+    errorPanel.scrollIntoView({ block: 'nearest' });
+  }
+
+  function hideErrors() {
+    errorPanel.hidden = true;
+    errorList.replaceChildren();
+    warnList.replaceChildren();
+    warnBox.hidden = true;
+  }
+
+  let toastTimer = null;
+
+  function toast(message) {
+    toastEl.textContent = message;
+    toastEl.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 3200);
+  }
+
+  function showAuthBanner() {
+    authBanner.hidden = false;
+  }
+
+  // ---------------------------------------------------------------- 统一的 api()
+
+  class ApiError extends Error {
+    constructor(message, status, data) {
+      super(message);
+      this.name = 'ApiError';
+      this.status = status;
+      this.data = data;
+    }
+  }
+
+  /**
+   * 所有 fetch 的唯一出口。
+   *  - credentials: 'same-origin' 让浏览器带上 / 种下的 admin_token cookie；
+   *  - 写方法的 Origin 头由浏览器自动发，这里不手动加；
+   *  - 403 → 顶部常驻横幅；非 2xx → 抛 ApiError（带解析好的 JSON 响应体）。
+   */
+  async function api(path, options) {
+    const opts = options || {};
+    const init = {
+      method: opts.method || 'GET',
+      credentials: 'same-origin',
+    };
+    if (opts.body !== undefined) {
+      init.body = opts.body;
+      // FormData 必须让浏览器自己带 multipart 边界，不能手写 Content-Type。
+      if (!(opts.body instanceof FormData)) {
+        init.headers = { 'Content-Type': 'application/json' };
+      }
+    }
+
+    let resp;
+    try {
+      resp = await fetch(path, init);
+    } catch (err) {
+      throw new ApiError('网络请求失败，后台可能已经停止运行', 0, null);
+    }
+
+    let data = null;
+    try {
+      data = await resp.json();
+    } catch (err) {
+      data = null;
+    }
+
+    if (resp.status === 403) {
+      showAuthBanner();
+      throw new ApiError('未授权', 403, data);
+    }
+    if (!resp.ok) {
+      let message = `请求失败（HTTP ${resp.status}）`;
+      if (data && typeof data.message === 'string' && data.message) message = data.message;
+      else if (data && Array.isArray(data.errors) && data.errors.length) message = data.errors[0];
+      throw new ApiError(message, resp.status, data);
+    }
+    return data || {};
+  }
+
+  function errorLines(err) {
+    if (err && err.data && Array.isArray(err.data.errors) && err.data.errors.length) {
+      return err.data.errors;
+    }
+    return [err && err.message ? err.message : '未知错误'];
+  }
+
+  // ---------------------------------------------------------------- 媒体路径 datalist
+
+  async function refreshMediaPaths() {
+    const list = document.querySelector('#media-paths');
+    if (!list) return;
+    try {
+      const data = await api('/api/images');
+      list.replaceChildren();
+      (Array.isArray(data.images) ? data.images : []).forEach((name) => {
+        const option = el('option');
+        option.value = `assets/images/${name}`;
+        list.append(option);
+      });
+    } catch (err) {
+      // 媒体列表拿不到不影响编辑内容，静默降级即可。
+    }
+  }
+
+  function copyPath(path) {
+    const done = () => toast(`已复制 ${path}`);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(path).then(done, () => toast(`请手动复制：${path}`));
+    } else {
+      toast(`请手动复制：${path}`);
+    }
+  }
+
+  // ---------------------------------------------------------------- 保存 / 构建
+
+  async function doSave() {
+    try {
+      const data = await api('/api/content', {
+        method: 'PUT',
+        body: JSON.stringify(content),
+      });
+      setDirty(false);
+      hideErrors();
+      toast(data.backup ? `已保存（备份：${data.backup}）` : '已保存');
+      return true;
+    } catch (err) {
+      showErrors('保存失败', errorLines(err));
+      return false;
+    }
+  }
+
+  async function doBuild() {
+    try {
+      const data = await api('/api/build', { method: 'POST' });
+      const errors = Array.isArray(data.errors) ? data.errors : [];
+      const warnings = Array.isArray(data.warnings) ? data.warnings : [];
+      // /api/build 是 HTTP 200 + status 字段，必须看 errors 而不是状态码。
+      if (errors.length) {
+        showErrors('构建校验未通过', errors, warnings);
+        return false;
+      }
+      if (warnings.length) {
+        showErrors('构建完成，但有警告', [], warnings);
+        toast('构建完成');
+        return true;
+      }
+      hideErrors();
+      toast('构建完成');
+      return true;
+    } catch (err) {
+      showErrors('构建失败', errorLines(err));
+      return false;
+    }
+  }
+
+  function setBusy(value) {
+    busy = value;
+    [btnSave, btnBuild, btnPublish].forEach((btn) => { btn.disabled = value; });
+  }
+
+  async function withBusy(fn) {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await fn();
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  btnSave.addEventListener('click', () => withBusy(async () => { await doSave(); }));
+
+  btnBuild.addEventListener('click', () => withBusy(async () => {
+    if (await doSave()) await doBuild();
+  }));
+
+  // 「保存并发布」只做到预览为止，绝不直接推送。
+  btnPublish.addEventListener('click', () => withBusy(async () => {
+    if (!(await doSave())) return;
+    if (!(await doBuild())) return;
+    switchTab('publish');
+    if (publishApi) await publishApi.runPreview();
+  }));
+
+  document.addEventListener('keydown', (event) => {
+    if (!(event.ctrlKey || event.metaKey)) return;
+    if (event.key.toLowerCase() !== 's') return;
+    event.preventDefault();
+    withBusy(async () => { await doSave(); });
+  });
+
+  // ---------------------------------------------------------------- 载入
+
+  async function reloadContent() {
+    content = await api('/api/content');
+    setDirty(false);
+    updateMeter();
+    renderTab(currentTab);
+    toast('内容已重新载入');
+  }
+
+  (async function init() {
+    try {
+      content = await api('/api/content');
+    } catch (err) {
+      showErrors('无法载入 content.json', errorLines(err));
+      return;
+    }
+    updateMeter();
+    switchTab('profile');
+    refreshMediaPaths();
+  }());
+}(window.HomepageAdmin = window.HomepageAdmin || {}));

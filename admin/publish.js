@@ -1,0 +1,285 @@
+// admin/publish.js —— 发布页：远程状态、预览、两步确认发布、步骤日志、备份回滚。
+//
+// 「发布」按钮在预览成功之前保持 disabled；点下去先进入确认态，再点一次才真正
+// POST /api/publish。所有日志一律用 textContent 写入，不做 HTML 字符串拼接。
+// 经典脚本（非 ES module）的原因见 fields.js 顶部说明。
+
+(function (NS) {
+  'use strict';
+
+  const el = NS.el;
+  const makeButton = NS.makeButton;
+
+  function kv(label, id) {
+    const row = el('div', 'kv');
+    const value = el('span', 'kv-value');
+    value.id = id;
+    value.textContent = '…';
+    row.append(el('span', 'kv-key', label), value);
+    return { row, value };
+  }
+
+  function formatTime(seconds) {
+    if (!seconds) return '';
+    const date = new Date(seconds * 1000);
+    if (Number.isNaN(date.getTime())) return '';
+    return date.toLocaleString('zh-CN');
+  }
+
+  /**
+   * @param {HTMLElement} root
+   * @param {object} deps
+   * @param {function(string, object=): Promise<object>} deps.api
+   * @param {function(string, string[]): void} [deps.onError]
+   * @param {function(): Promise<void>} [deps.onRestored]  备份恢复成功后让 admin.js 重新载入内容
+   */
+  function initPublish(root, deps) {
+    const api = deps.api;
+    const onError = deps.onError;
+    const onRestored = deps.onRestored;
+    root.replaceChildren();
+
+    const wrap = el('div', 'publish');
+
+    // ---- 远程状态（/api/status）----
+    const statusBox = el('div', 'pub-status');
+    const remote = kv('远程仓库', 'pub-remote');
+    const files = kv('工作区改动', 'pub-files');
+    const fresh = kv('构建状态', 'pub-fresh');
+    const credNotice = el('div', 'notice notice-warn');
+    credNotice.id = 'pub-cred';
+    credNotice.textContent = '远程地址内嵌了凭据，发布会被拒绝；请改用 SSH 或凭据管理器。';
+    credNotice.hidden = true;
+    statusBox.append(remote.row, files.row, fresh.row, credNotice);
+
+    // ---- 操作 ----
+    const actions = el('div', 'pub-actions');
+    const previewBtn = makeButton('预览待提交内容', 'btn', () => { runPreview(); });
+    previewBtn.id = 'btn-preview';
+    const publishBtn = makeButton('发布', 'btn btn-primary', onPublishClick);
+    publishBtn.id = 'btn-do-publish';
+    publishBtn.disabled = true;
+    const cancelBtn = makeButton('取消', 'btn', () => setArmed(false));
+    cancelBtn.id = 'btn-cancel-publish';
+    cancelBtn.hidden = true;
+    const hint = el('span', 'pub-hint');
+    hint.id = 'pub-hint';
+    hint.textContent = '请先点「预览待提交内容」，预览成功后「发布」才会启用。';
+    actions.append(previewBtn, publishBtn, cancelBtn, hint);
+
+    const logBox = el('div', 'publish-log');
+    logBox.id = 'publish-log';
+
+    // ---- 备份回滚 ----
+    const backupTitle = el('h3', 'pub-sub', '备份回滚');
+    const backupHint = el('p', 'muted',
+      '回滚会覆盖当前 content.json（回滚前会自动再备份一次），未保存的改动会丢失。');
+    const backups = el('ul', 'backup-list');
+    backups.id = 'backup-list';
+
+    wrap.append(statusBox, actions, logBox, backupTitle, backupHint, backups);
+    root.append(wrap);
+
+    let previewOk = false;
+    let armed = false;
+    let running = false;
+
+    function syncButtons() {
+      previewBtn.disabled = running;
+      publishBtn.disabled = running || !previewOk;
+    }
+
+    function setArmed(value) {
+      armed = value;
+      publishBtn.textContent = value ? '确认发布（再点一次）' : '发布';
+      publishBtn.classList.toggle('btn-danger', value);
+      cancelBtn.hidden = !value;
+    }
+
+    function log(lines) {
+      logBox.replaceChildren();
+      lines.forEach((line) => logBox.append(el('pre', 'log-line', line)));
+    }
+
+    async function refreshStatus() {
+      try {
+        const data = await api('/api/status');
+        // remote 已由后端掩码成 https://***@host/path，这里只负责显示。
+        remote.value.textContent = data.remote || '（未配置 origin 远程仓库）';
+        const list = Array.isArray(data.files) ? data.files : [];
+        files.value.textContent = list.length ? `${list.length} 个文件有改动` : '工作区干净';
+        fresh.value.textContent = data.build_fresh ? '产物是最新的' : '内容已改动但尚未构建';
+        credNotice.hidden = !data.remote_has_credentials;
+      } catch (err) {
+        remote.value.textContent = `获取失败：${err.message}`;
+      }
+    }
+
+    async function runPreview() {
+      if (running) return false;
+      running = true;
+      previewOk = false;
+      setArmed(false);
+      syncButtons();
+      hint.textContent = '正在预览…';
+
+      await refreshStatus();
+
+      try {
+        const data = await api('/api/publish/preview', { method: 'POST' });
+        const list = Array.isArray(data.files) ? data.files : [];
+        const lines = [`待提交文件（${list.length}）`];
+        if (list.length) list.forEach((name) => lines.push(`  ${name}`));
+        else lines.push('  （无）');
+        lines.push('', '变更统计', data.diff_stat || '（无）');
+        if (data.build_fresh === false) {
+          lines.push('', '提示：内容已改动但尚未构建，发布时会自动构建。');
+        }
+        log(lines);
+        previewOk = true;
+        hint.textContent = data.build_fresh === false
+          ? '内容已改动但尚未构建，发布时会自动构建。确认无误后点「发布」。'
+          : '预览完成。确认无误后点「发布」。';
+        return true;
+      } catch (err) {
+        log([`预览失败：${err.message}`]);
+        hint.textContent = '预览失败，发布按钮保持禁用。';
+        if (onError) onError('预览失败', [err.message]);
+        return false;
+      } finally {
+        running = false;
+        syncButtons();
+      }
+    }
+
+    async function onPublishClick() {
+      if (running || !previewOk) return;
+      if (!armed) {
+        setArmed(true);
+        hint.textContent = '再点一次「确认发布」才会真正推送到远程仓库。';
+        return;
+      }
+      await runPublish();
+    }
+
+    async function runPublish() {
+      running = true;
+      setArmed(false);
+      syncButtons();
+      hint.textContent = '正在发布，请不要关闭页面…';
+
+      let data = null;
+      let failure = null;
+      try {
+        data = await api('/api/publish', { method: 'POST' });
+      } catch (err) {
+        failure = err;
+        data = err.data || null;
+      }
+
+      const lines = [];
+      if (failure) lines.push(`发布失败（HTTP ${failure.status || '?'}）：${failure.message}`);
+      if (data && data.message) lines.push(data.message);
+      if (data && Array.isArray(data.steps)) {
+        data.steps.forEach((step) => {
+          lines.push('', `[${step.step}] exit=${step.code}`);
+          if (step.stdout) lines.push(step.stdout);
+          if (step.stderr) lines.push(step.stderr);
+        });
+      }
+      if (data && Array.isArray(data.conflicts) && data.conflicts.length) {
+        lines.push('', '冲突文件：');
+        data.conflicts.forEach((name) => lines.push(`  ${name}`));
+      }
+      if (data && Array.isArray(data.errors) && data.errors.length) {
+        lines.push('', '错误：');
+        data.errors.forEach((line) => lines.push(`  ${line}`));
+      }
+      if (data && Array.isArray(data.warnings) && data.warnings.length) {
+        lines.push('', '警告：');
+        data.warnings.forEach((line) => lines.push(`  ${line}`));
+      }
+      log(lines);
+
+      // 无论成败都要重新预览才能再发，避免看着旧预览盲目重试。
+      previewOk = false;
+      running = false;
+      syncButtons();
+      hint.textContent = failure
+        ? '发布未成功，详见下方日志；修好问题后请重新预览。'
+        : '发布流程已结束，详见下方日志。';
+
+      await refreshStatus();
+      await refreshBackups();
+
+      if (failure && onError) {
+        const errs = data && Array.isArray(data.errors) && data.errors.length
+          ? data.errors
+          : [failure.message];
+        onError('发布失败', errs);
+      }
+    }
+
+    async function refreshBackups() {
+      let data;
+      try {
+        data = await api('/api/backups');
+      } catch (err) {
+        backups.replaceChildren(el('li', 'muted', `备份列表获取失败：${err.message}`));
+        return;
+      }
+      const list = Array.isArray(data.backups) ? data.backups : [];
+      backups.replaceChildren();
+      if (!list.length) {
+        backups.append(el('li', 'muted', '（还没有备份）'));
+        return;
+      }
+      list.forEach((item) => {
+        const li = el('li', 'backup-item');
+        const btn = makeButton(`恢复到 ${item.name}`, 'btn btn-small');
+        let itemArmed = false;
+        btn.addEventListener('click', async () => {
+          if (!itemArmed) {
+            itemArmed = true;
+            btn.textContent = '确认恢复（会覆盖当前内容）';
+            btn.classList.add('btn-danger');
+            return;
+          }
+          btn.disabled = true;
+          try {
+            await api(`/api/backups/${encodeURIComponent(item.name)}/restore`, { method: 'POST' });
+            log([`已恢复到备份 ${item.name}`]);
+            if (onRestored) await onRestored();
+            await refreshBackups();
+          } catch (err) {
+            const errs = err.data && Array.isArray(err.data.errors) && err.data.errors.length
+              ? err.data.errors
+              : [err.message];
+            if (onError) onError('恢复备份失败', errs);
+            itemArmed = false;
+            btn.disabled = false;
+            btn.classList.remove('btn-danger');
+            btn.textContent = `恢复到 ${item.name}`;
+          }
+        });
+        li.append(
+          el('span', 'backup-name', item.name),
+          el('span', 'muted', formatTime(item.mtime)),
+          btn,
+        );
+        backups.append(li);
+      });
+    }
+
+    async function refresh() {
+      await refreshStatus();
+      await refreshBackups();
+      log(['点「预览待提交内容」查看将要提交的文件；预览成功后「发布」按钮才会启用。']);
+    }
+
+    syncButtons();
+    return { refresh, runPreview };
+  }
+
+  NS.initPublish = initPublish;
+}(window.HomepageAdmin = window.HomepageAdmin || {}));
