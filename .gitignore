@@ -13,3 +13,16 @@ content.v1.json
 # Ctrl-C 打断 img.save 时会残留，同样会被发布流程的 `git add -A` 提交进仓库。
 # 现在 optimize() 用 try/finally 保证任何异常路径都删掉临时文件，这里是第二道防线。
 *.tmp
+
+# ---- 后端与构建源文件：只留在本地，不随仓库上传 ----
+# 站点产物（HTML/CSS/JS/assets）仍然入库；这些是生成站点用的源码与后台程序。
+app.py
+build.py
+content.json
+requirements.txt
+启动后台.bat
+sitekit/
+tools/
+templates/
+admin/
+tests/
