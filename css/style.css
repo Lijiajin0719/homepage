@@ -791,3 +791,10 @@ section[id^="sec-"] + section[id^="sec-"] { margin-top: var(--space-8); }
 @media print {
   .pub-toolbar { display: none; }
 }
+
+/* 13.7 研究导航：多行时胶囊角会把药丸挤出边线，改成适中圆角 + 更大内边距 */
+.project-nav {
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  row-gap: var(--space-2);
+}

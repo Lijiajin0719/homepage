@@ -488,5 +488,12 @@ if __name__ == "__main__":
     application = create_app(ROOT)
     token = application.config["ADMIN_TOKEN"]
     (ROOT / ".admin-token").write_text(token, encoding="utf-8")
-    print(f"后台已启动： http://127.0.0.1:5000/?token={token}")
+    url = f"http://127.0.0.1:5000/?token={token}"
+    print(f"后台已启动： {url}")
+    if "--open" in sys.argv:
+        # 一键启动：等 dev server 起来再拉浏览器；Timer 是守护线程，Ctrl+C 不受影响。
+        import threading
+        import webbrowser
+
+        threading.Timer(1.5, lambda: webbrowser.open(url)).start()
     application.run(host="127.0.0.1", port=5000, debug=False)
