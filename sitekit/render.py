@@ -1,0 +1,62 @@
+"""Jinja2 环境与中英两遍渲染。"""
+from __future__ import annotations
+
+from pathlib import Path
+
+from jinja2 import Environment, FileSystemLoader, select_autoescape
+
+from sitekit.content import pick, ui
+
+PAGES = ("index.html", "publications.html", "research.html", "achievements.html", "cv.html")
+LANG_DIRS = {"zh": "", "en": "en"}
+
+# 仓库自带模板目录：render_site() 的 root 只决定「写到哪里」，
+# root 下没有 templates/ 时（测试用的 tmp_path）回退到仓库模板。
+REPO_TEMPLATES = Path(__file__).resolve().parent.parent / "templates"
+
+
+def templates_dir(root: Path) -> Path:
+    local = root / "templates"
+    return local if local.is_dir() else REPO_TEMPLATES
+
+
+def make_env(templates_dir: Path) -> Environment:
+    env = Environment(
+        loader=FileSystemLoader(str(templates_dir)),
+        autoescape=select_autoescape(["html"]),
+        trim_blocks=True,
+        lstrip_blocks=True,
+    )
+    env.globals["pick"] = pick
+    return env
+
+
+def _context(content: dict, lang: str, page: str) -> dict:
+    base = "../" if lang == "en" else ""
+    other = "en" if lang == "zh" else "zh"
+    other_dir = LANG_DIRS[other]
+    return {
+        "content": content,
+        "lang": lang,
+        "base": base,
+        "page": page,
+        "t": lambda key: ui(content, key, lang),
+        "site": content["site"],
+        "alt_lang": other,
+        # 语言切换链接用相对路径：中文页 → en/<page>，英文页 → ../<page>。
+        "alt_url": f"{other_dir}/{page}" if other_dir else f"{base}{page}",
+    }
+
+
+def render_site(root: Path, content: dict) -> list[Path]:
+    env = make_env(templates_dir(root))
+    written: list[Path] = []
+    for lang, sub in LANG_DIRS.items():
+        out_dir = root / sub if sub else root
+        out_dir.mkdir(parents=True, exist_ok=True)
+        for page in PAGES:
+            html = env.get_template(page).render(**_context(content, lang, page))
+            target = out_dir / page
+            target.write_text(html, encoding="utf-8")
+            written.append(target)
+    return written

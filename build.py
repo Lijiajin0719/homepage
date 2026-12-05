@@ -1,23 +1,54 @@
 #!/usr/bin/env python3
-"""Build static HTML pages from content.json + Jinja2 templates."""
+"""构建静态站点：content.json → 中文根目录 + 英文 en/。
+
+用法：
+    python build.py            构建并校验（校验失败退出码 1）
+    python build.py --check    只做校验，不写文件
+"""
+from __future__ import annotations
+
+import hashlib
 import json
-from jinja2 import Environment, FileSystemLoader
+import sys
+from pathlib import Path
 
-def build():
-    with open('content.json', 'r', encoding='utf-8') as f:
-        content = json.load(f)
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT))
 
-    env = Environment(loader=FileSystemLoader('templates'))
+from sitekit.checks import CheckReport, check_site  # noqa: E402
+from sitekit.content import load_content, validate  # noqa: E402
+from sitekit.render import render_site  # noqa: E402
+from sitekit.seo import robots_txt, sitemap_xml  # noqa: E402
 
-    pages = ['index.html', 'publications.html', 'research.html', 'achievements.html']
-    for page in pages:
-        template = env.get_template(page)
-        html = template.render(content=content, lang='zh')
-        with open(page, 'w', encoding='utf-8') as f:
-            f.write(html)
-        print(f'  OK {page}')
+CONTENT_FILE = ROOT / "content.json"
+STAMP_FILE = ROOT / ".build-stamp"
 
-if __name__ == '__main__':
-    print('Building static pages...')
-    build()
-    print('Done.')
+
+def content_hash() -> str:
+    return hashlib.sha256(CONTENT_FILE.read_bytes()).hexdigest()
+
+
+def build(check_only: bool = False) -> CheckReport:
+    content = load_content(CONTENT_FILE)
+    errors = validate(content)
+    if errors:
+        report = CheckReport(errors=errors, warnings=[])
+        report.render()
+        return report
+
+    if not check_only:
+        render_site(ROOT, content)
+        (ROOT / "sitemap.xml").write_text(sitemap_xml(content), encoding="utf-8")
+        (ROOT / "robots.txt").write_text(robots_txt(content), encoding="utf-8")
+        STAMP_FILE.write_text(json.dumps({"content_sha256": content_hash()}), encoding="utf-8")
+        print("  OK 页面与 SEO 产物已生成")
+
+    report = check_site(ROOT, content)
+    report.render()
+    return report
+
+
+if __name__ == "__main__":
+    check_only = "--check" in sys.argv
+    result = build(check_only=check_only)
+    sys.exit(1 if result.errors else 0)
