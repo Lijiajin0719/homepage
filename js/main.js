@@ -50,9 +50,13 @@ document.addEventListener('DOMContentLoaded', function () {
     apply(current());
 
     // Follow the OS only while the user has not picked a theme explicitly.
-    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () {
-      if (current() === 'system') apply('system');
-    });
+    // 监听器注册本身可能抛 TypeError（旧引擎没有 addEventListener），
+    // 不捕获会中断整个 DOMContentLoaded 处理器，导航与筛选全部失效。
+    try {
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () {
+        if (current() === 'system') apply('system');
+      });
+    } catch (e) {}
   }
 
   initTheme();

@@ -171,6 +171,10 @@ code, pre { font-family: var(--font-mono); font-size: 0.92em; }
 .icon-btn:hover,
 .lang-toggle:hover { color: var(--text); border-color: var(--accent); text-decoration: none; }
 
+/* 主题按钮里的 SVG 必须脱离行内盒：否则它会落在 line-height: 1.7 的行盒里，
+   视觉上比按钮中心高约 2px。inline-flex 让 SVG 成为它的 flex 子项。 */
+.theme-icon { display: inline-flex; }
+
 /* 按钮的 UA 默认外观必须先清掉，只留三条横线 */
 .hamburger {
   display: none; flex-direction: column; align-items: center; justify-content: center;
