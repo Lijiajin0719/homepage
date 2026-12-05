@@ -3,9 +3,7 @@ from __future__ import annotations
 
 import json
 
-from sitekit.content import pick
-# PAGES 与渲染层同源，避免 sitemap 与实际产物各写一份页面清单。
-from sitekit.render import PAGES
+from sitekit.content import PAGES, pick
 
 
 def _urls(content: dict) -> list[str]:

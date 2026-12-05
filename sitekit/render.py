@@ -5,9 +5,12 @@ from pathlib import Path
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
-from sitekit.content import pick, ui
+# PAGES 由 sitekit.content 统一定义，在此模块级绑定即构成 re-export：
+# `from sitekit.render import PAGES` 保持可用（checks.py 与多个测试依赖这条路径），
+# 同时 render 与 sitemap 共用同一份页面清单。
+from sitekit.content import PAGES, pick, ui
+from sitekit.seo import jsonld
 
-PAGES = ("index.html", "publications.html", "research.html", "achievements.html")
 LANG_DIRS = {"zh": "", "en": "en"}
 
 # 仓库自带模板目录：render_site() 的 root 只决定「写到哪里」，
@@ -32,9 +35,6 @@ def make_env(templates_dir: Path) -> Environment:
 
 
 def _context(content: dict, lang: str, page: str) -> dict:
-    # 函数内导入：sitekit.seo 反向依赖 render.PAGES，模块级导入会成环。
-    from sitekit.seo import jsonld
-
     base = "../" if lang == "en" else ""
     other = "en" if lang == "zh" else "zh"
     other_dir = LANG_DIRS[other]
