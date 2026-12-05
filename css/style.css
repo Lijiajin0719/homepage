@@ -838,3 +838,62 @@ section[id^="sec-"] + section[id^="sec-"] { margin-top: var(--space-8); }
   box-shadow: var(--shadow-sm);
   translate: 0 0;
 }
+
+/* =========================================================
+   16. 研究页导航：静态条 → 滚动后左侧竖排
+   ========================================================= */
+/* 静止态：有边框、大圆角、实底，和正文明确分开（之前透明无框，像是和内容糊在一起）。 */
+.project-nav-slot { position: relative; }
+
+.project-nav {
+  position: sticky;
+  top: calc(var(--nav-h) + var(--space-3));
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  width: 100%;
+  margin-bottom: var(--space-6);
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: 30px;
+  background: var(--panel);
+  box-shadow: var(--shadow-sm);
+  transition: background-color 0.3s var(--ease-out), border-color 0.3s var(--ease-out),
+              box-shadow 0.3s var(--ease-out);
+}
+
+/* 滚动后：钉在视口左侧、竖排。只在有足够留白的宽度下启用（JS 负责判定），
+   否则会盖住正文。 */
+.project-nav.stuck {
+  position: fixed;
+  left: var(--space-5);
+  top: 50%;
+  translate: 0 -50%;
+  width: auto;
+  max-width: 13rem;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-1);
+  margin: 0;
+  padding: var(--space-2);
+  border-radius: var(--radius-lg);
+  background: var(--bg);
+  background: color-mix(in srgb, var(--bg) 90%, transparent);
+  backdrop-filter: blur(12px) saturate(140%);
+  box-shadow: var(--shadow-lg);
+}
+.project-nav.stuck a {
+  width: 100%;
+  font-size: 12px;
+  text-align: left;
+  border-color: transparent;
+  background: transparent;
+}
+.project-nav.stuck a:hover { background: var(--panel-2); }
+.project-nav.stuck a.active { background: var(--accent-soft); }
+
+/* 窄屏仍然放平：横向条在手机上占一整行，吸顶会挡住正文。 */
+@media (max-width: 767px) {
+  .project-nav { position: static; }
+}

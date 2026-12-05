@@ -288,22 +288,56 @@
     if (!nav || !('IntersectionObserver' in window)) return;
     var links = Array.prototype.slice.call(nav.querySelectorAll('a'));
 
-    // Only track the "stuck" state where the nav really is sticky at this
-    // width (the narrow-screen CSS flattens it back to static).
-    if (window.getComputedStyle(nav).position === 'sticky') {
-      var stuckTop = parseFloat(window.getComputedStyle(nav).top) || 0;
-      var ticking = false;
-      var updateStuck = function () {
-        ticking = false;
-        nav.classList.toggle('stuck', nav.getBoundingClientRect().top <= stuckTop + 1);
-      };
-      window.addEventListener('scroll', function () {
-        if (ticking) return;
-        ticking = true;
-        window.requestAnimationFrame(updateStuck);
-      }, { passive: true });
-      updateStuck();
+    // 滚动越过标题后，横向导航条吸附到视口左侧、变成竖排。
+    // 判定条件不是窗口宽度，而是左侧留白：轨道宽 13rem(208) + 左距 24 + 间隙 24。
+    // 留白不够就不停靠，宁可保持横向条，也不让它压住正文。
+    var RAIL_NEED = 208 + 48;
+    var slot = document.getElementById('project-nav-slot');
+    var pills = Array.prototype.slice.call(nav.querySelectorAll('a'));
+    var stuckTop = parseFloat(window.getComputedStyle(nav).top) || 0;
+    var docked = false;
+    var ticking = false;
+
+    function setDocked(next) {
+      if (next === docked) return;
+      // 先量再切：切到 fixed 后元素脱离文档流，slot 必须提前撑住原来的高度，
+      // 否则下面的正文会突然往上跳一截。
+      var first = pills.map(function (p) { return p.getBoundingClientRect(); });
+      if (next && slot) slot.style.height = Math.round(nav.getBoundingClientRect().height) + 'px';
+      nav.classList.toggle('stuck', next);
+      docked = next;
+      if (!next && slot) slot.style.height = '';
+      if (reduceMotion) return;
+      pills.forEach(function (p, i) {
+        var last = p.getBoundingClientRect();
+        var dx = first[i].left - last.left;
+        var dy = first[i].top - last.top;
+        if (!dx && !dy) return;
+        p.animate(
+          [{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'none' }],
+          { duration: 420, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+        );
+      });
     }
+
+    function updateDock() {
+      ticking = false;
+      var box = (slot || nav).getBoundingClientRect();
+      if (box.left < RAIL_NEED) {
+        setDocked(false);
+        return;
+      }
+      // 用 slot 而不是 nav 判断高度：nav 固定后它的 rect 恒在视口中部。
+      setDocked(box.top <= stuckTop + 1);
+    }
+
+    window.addEventListener('scroll', function () {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(updateDock);
+    }, { passive: true });
+    window.addEventListener('resize', updateDock, { passive: true });
+    updateDock();
 
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (entry) {

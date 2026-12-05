@@ -6,11 +6,13 @@
 <h2 class="section-title" id="research-title">{{ t('research.title') }}</h2>
 <p class="section-subtitle">{{ t('research.subtitle') }}</p>
 
-<nav class="project-nav" aria-labelledby="research-title">
-  {% for group in content.research | groupby('section') %}
-  <a class="filter-tag" href="#sec-{{ group.grouper }}">{{ pick(group.list[0].section_title, lang) }}</a>
-  {% endfor %}
-</nav>
+<div class="project-nav-slot" id="project-nav-slot">
+  <nav class="project-nav" id="project-nav" aria-labelledby="research-title">
+    {% for group in content.research | groupby('section') %}
+    <a class="filter-tag" href="#sec-{{ group.grouper }}">{{ pick(group.list[0].section_title, lang) }}</a>
+    {% endfor %}
+  </nav>
+</div>
 
 {% for group in content.research | groupby('section') %}
 <section id="sec-{{ group.grouper }}">
