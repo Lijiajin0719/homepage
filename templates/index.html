@@ -1,4 +1,46 @@
 {% extends "base.html" %}
 {% block content %}
-<h1>{{ t('home.intro.title') }}</h1>
+<div class="home-layout">
+  <aside class="profile-sidebar">
+    <img src="{{ base }}{{ content.profile.avatar }}" alt="{{ pick(content.profile.name, lang) }}" class="profile-avatar">
+    <h1 class="profile-name">{{ pick(content.profile.name, lang) }}</h1>
+    <p class="profile-title">{{ pick(content.profile.title, lang) }}</p>
+    <p class="profile-affil">{{ pick(content.profile.affiliation, lang) }}</p>
+    <div class="stats-grid">
+      {% for stat in content.profile.stats %}
+      <div class="stat-item">
+        <div class="stat-number">{{ stat.value }}</div>
+        <div class="stat-label">{{ pick(stat.label, lang) }}</div>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="profile-links">
+      {% for link in content.profile.links %}
+      <a href="{{ link.url }}" target="_blank" rel="noopener" class="profile-link">{{ link.label }}</a>
+      {% endfor %}
+    </div>
+  </aside>
+  <div class="content-cards">
+    <section class="card"><h2>{{ t('home.intro.title') }}</h2>
+      <p class="content-card-text">{{ pick(content.profile.statement, lang) }}</p></section>
+    <section class="card"><h2>{{ t('home.research.title') }}</h2>
+      <div class="tag-row">{% for tag in content.interests %}<span class="badge badge-blue">{{ pick(tag, lang) }}</span>{% endfor %}</div></section>
+    <section class="card"><h2>{{ t('home.news.title') }}</h2>
+      <ul class="news-list">{% for item in content.news %}<li>{{ pick(item.text, lang) }}</li>{% endfor %}</ul></section>
+    <section class="card"><h2>{{ t('about.education') }}</h2>
+      <div class="timeline">
+        {% for edu in content.education %}
+        <div class="timeline-item">
+          <div class="timeline-dot{% if not loop.first %} past{% endif %}"></div>
+          <div class="timeline-date{% if not loop.first %} past{% endif %}">{{ pick(edu.date, lang) }}</div>
+          <div class="timeline-title">{{ pick(edu.school, lang) }}</div>
+          <div class="timeline-desc">{{ pick(edu.dept, lang) }}</div>
+        </div>
+        {% endfor %}
+      </div></section>
+    <section class="card"><h2>{{ t('about.contact') }}</h2>
+      <p>{{ content.profile.email }}<br>{{ content.profile.phone }}</p>
+      <p class="detail-muted">{{ pick(content.profile.basic, lang) }}</p></section>
+  </div>
+</div>
 {% endblock %}

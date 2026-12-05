@@ -2,12 +2,16 @@
 
 document.addEventListener('DOMContentLoaded', function () {
   /* ---------- Active Nav Link ---------- */
-  const currentPath = window.location.pathname;
+  // 导航链接是相对路径（中文页 "index.html"，英文页 "../index.html"），
+  // 因此比较文件名而不是整条 href。
+  let currentFile = window.location.pathname.split('/').pop();
+  if (!currentFile) currentFile = 'index.html';
   const navLinks = document.querySelectorAll('.nav-links a');
 
   navLinks.forEach(function (link) {
-    const href = link.getAttribute('href');
-    if (href && currentPath.endsWith(href)) {
+    const href = link.getAttribute('href') || '';
+    const target = href.split('/').pop();
+    if (target && target === currentFile) {
       link.classList.add('active');
     }
   });
@@ -42,12 +46,6 @@ document.addEventListener('DOMContentLoaded', function () {
         navLinksEl.classList.remove('show');
       });
     });
-  }
-
-  /* ---------- Language Toggle via addEventListener ---------- */
-  const langToggle = document.getElementById('lang-toggle');
-  if (langToggle) {
-    langToggle.addEventListener('click', toggleLang);
   }
 
   /* ---------- Publication Filter ---------- */
@@ -107,27 +105,3 @@ document.addEventListener('DOMContentLoaded', function () {
     });
   });
 });
-
-/* ---------- Language Toggle (global function called from HTML) ---------- */
-function toggleLang() {
-  const currentLang = getLang();
-  const newLang = currentLang === 'zh' ? 'en' : 'zh';
-  setLang(newLang);
-  updatePubSubtitle();
-}
-
-// Dynamic publication subtitle: count papers by category
-function updatePubSubtitle() {
-  const el = document.getElementById('pub-subtitle');
-  if (!el) return;
-  const pubCount = el.getAttribute('data-pub-count') || '0';
-  const reviewCount = el.getAttribute('data-review-count') || '0';
-  const lang = getLang();
-  if (lang === 'zh') {
-    el.textContent = pubCount + '篇已接收 · ' + reviewCount + '篇审稿中';
-  } else {
-    el.textContent = pubCount + ' Published · ' + reviewCount + ' Under Review';
-  }
-}
-
-document.addEventListener('DOMContentLoaded', updatePubSubtitle);

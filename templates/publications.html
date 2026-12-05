@@ -1,4 +1,27 @@
 {% extends "base.html" %}
+{% block main_class %} main-content{% endblock %}
 {% block content %}
-<h1>{{ t('pub.title') }}</h1>
+<h2 class="section-title">{{ t('pub.title') }}</h2>
+<p class="section-subtitle">
+  {{ content.publications | selectattr('category', 'in', ['published', 'conference']) | list | length }}
+  {{ t('pub.filter.published') }} ·
+  {{ content.publications | selectattr('category', 'equalto', 'review') | list | length }}
+  {{ t('pub.filter.revision') }}
+</p>
+<div class="filter-tags">
+  <button class="filter-tag active" data-filter="all" aria-pressed="true">{{ t('pub.filter.all') }}</button>
+  <button class="filter-tag" data-filter="published" aria-pressed="false">{{ t('pub.filter.published') }}</button>
+  <button class="filter-tag" data-filter="review" aria-pressed="false">{{ t('pub.filter.revision') }}</button>
+  <button class="filter-tag" data-filter="conference" aria-pressed="false">{{ t('pub.filter.conference') }}</button>
+</div>
+<div class="pub-list">
+  {% for pub in content.publications %}
+  <article class="pub-card{% if pub.category == 'review' %} review{% endif %}" data-category="{{ pub.category }}">
+    <div class="pub-title">{{ pick(pub.title, lang) }}</div>
+    <div class="pub-authors">{{ pub.authors }}</div>
+    <div class="pub-journal">{{ pick(pub.venue, lang) }}</div>
+    <div class="pub-tags">{% for b in pub.badges %}<span class="badge badge-{{ b.tone }}">{{ pick(b.text, lang) }}</span>{% endfor %}</div>
+  </article>
+  {% endfor %}
+</div>
 {% endblock %}

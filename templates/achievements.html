@@ -1,4 +1,49 @@
 {% extends "base.html" %}
+{% block main_class %} main-content{% endblock %}
 {% block content %}
-<h1>{{ t('achieve.title') }}</h1>
+<h2 class="section-title">{{ t('achieve.title') }}</h2>
+<section class="card">
+  <h3>{{ t('achieve.competition') }}</h3>
+  {% for level in ['gold', 'silver', 'other'] %}
+  {% set items = content.achievements.competitions | selectattr('level', 'equalto', level) | list %}
+  {% if items %}
+  <div class="achievements-grid level-{{ level }}" data-level="{{ level }}">
+    {% for item in items %}
+    <div class="achievement-card level-{{ level }}">{{ pick(item.text, lang) }}</div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% endfor %}
+</section>
+<section class="card">
+  <h3>{{ t('achieve.patent') }}</h3>
+  <div class="achievements-grid">
+    <div class="achievement-card">
+      <div class="achievement-title">{{ pick(content.achievements.patent.title, lang) }}</div>
+      <div class="achievement-meta">{{ t('achieve.patent.number') }}{{ content.achievements.patent.number }}</div>
+      <div class="achievement-meta">{{ pick(content.achievements.patent.inventors, lang) }}</div>
+    </div>
+  </div>
+</section>
+<section class="card">
+  <h3>{{ t('achieve.software') }}</h3>
+  <div class="achievements-grid">
+    {% for item in content.achievements.software %}
+    <div class="achievement-card">
+      <div class="achievement-title">{{ pick(item.name, lang) }}</div>
+      <div class="achievement-meta">{{ t('achieve.soft.reg_label') }}{{ item.number }}</div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+<section class="card">
+  <h3>{{ t('achieve.conference') }}</h3>
+  <div class="achievements-grid">
+    <div class="achievement-card">
+      <div class="achievement-title">{{ pick(content.achievements.conference.desc, lang) }}</div>
+      <div class="achievement-meta">{{ pick(content.achievements.conference.report, lang) }}</div>
+      <div class="achievement-meta">{{ pick(content.achievements.conference.extra, lang) }}</div>
+    </div>
+  </div>
+</section>
 {% endblock %}

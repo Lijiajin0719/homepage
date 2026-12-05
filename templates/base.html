@@ -4,14 +4,37 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{% block title %}{{ pick(content.profile.name, lang) }}{% endblock %}</title>
+  <meta name="description" content="{% block description %}{{ pick(content.profile.statement, lang) }}{% endblock %}">
+  <link rel="canonical" href="{{ site.url.rstrip('/') }}/{{ 'en/' if lang == 'en' else '' }}{{ page }}">
+  <link rel="alternate" hreflang="zh" href="{{ site.url.rstrip('/') }}/{{ page }}">
+  <link rel="alternate" hreflang="en" href="{{ site.url.rstrip('/') }}/en/{{ page }}">
+  <link rel="alternate" hreflang="x-default" href="{{ site.url.rstrip('/') }}/{{ page }}">
+  <meta property="og:type" content="profile">
+  <meta property="og:title" content="{% block og_title %}{{ pick(content.profile.name, lang) }}{% endblock %}">
+  <meta property="og:description" content="{{ pick(content.profile.statement, lang) }}">
+  <meta property="og:url" content="{{ site.url.rstrip('/') }}/{{ 'en/' if lang == 'en' else '' }}{{ page }}">
   <link rel="stylesheet" href="{{ base }}css/style.css">
+  {% block head_extra %}{% endblock %}
 </head>
 <body>
-<nav class="navbar">
-  <a href="{{ base }}index.html">{{ pick(content.profile.name, lang) }}</a>
+<nav class="navbar" id="navbar">
+  <div class="container">
+    <a href="{{ base }}index.html" class="nav-brand">{{ pick(content.profile.name, lang) }}</a>
+    <ul class="nav-links" id="nav-links">
+      <li><a href="{{ base }}index.html">{{ t('nav.home') }}</a></li>
+      <li><a href="{{ base }}publications.html">{{ t('nav.publications') }}</a></li>
+      <li><a href="{{ base }}research.html">{{ t('nav.research') }}</a></li>
+      <li><a href="{{ base }}achievements.html">{{ t('nav.achievements') }}</a></li>
+      <li><a href="{{ base }}cv.html">{{ t('nav.about') }}</a></li>
+    </ul>
+    <div class="nav-actions">
+      <a class="lang-toggle" href="{{ alt_url }}">{{ t('lang.switch') }}</a>
+      <button class="hamburger" id="hamburger" aria-label="Menu"><span></span><span></span><span></span></button>
+    </div>
+  </div>
 </nav>
-<main class="container">{% block content %}{% endblock %}</main>
-<footer class="footer"><p>{{ t('footer.text') }}</p></footer>
+<main class="container{% block main_class %}{% endblock %}">{% block content %}{% endblock %}</main>
+<footer class="footer"><div class="container"><p>{{ t('footer.text') }}</p></div></footer>
 <script src="{{ base }}js/main.js"></script>
 </body>
 </html>

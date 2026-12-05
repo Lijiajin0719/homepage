@@ -1,4 +1,30 @@
 {% extends "base.html" %}
+{% block main_class %} main-content{% endblock %}
 {% block content %}
-<h1>{{ t('research.title') }}</h1>
+<h2 class="section-title">{{ t('research.title') }}</h2>
+<p class="section-subtitle">{{ t('research.subtitle') }}</p>
+<nav class="research-nav">
+  {% for group in content.research | groupby('section') %}
+  <a class="research-nav-item{% if loop.first %} active{% endif %}" href="#{{ group.grouper }}" data-scroll="{{ group.grouper }}">{{ pick(group.list[0].section_title, lang) }}</a>
+  {% endfor %}
+</nav>
+{% for group in content.research | groupby('section') %}
+<section class="research-section" id="{{ group.grouper }}">
+  <h3 class="research-section-title">{{ pick(group.list[0].section_title, lang) }}</h3>
+  {% for item in group.list %}
+  <article class="research-card" id="{{ item.id }}">
+    <h4 class="research-card-title">{{ pick(item.title, lang) }}</h4>
+    {% if item.image %}
+    <img class="research-image" src="{{ base }}{{ item.image }}" alt="{{ pick(item.title, lang) }}">
+    {% endif %}
+    <div class="research-badges">{% for b in item.badges %}<span class="badge badge-{{ b.tone }}">{{ pick(b.text, lang) }}</span>{% endfor %}</div>
+    <div class="research-paragraphs">
+      {% for para in item.paragraphs %}
+      <p class="research-paragraph"><span class="research-label">{{ pick(para.label, lang) }}</span>{{ pick(para.text, lang) }}</p>
+      {% endfor %}
+    </div>
+  </article>
+  {% endfor %}
+</section>
+{% endfor %}
 {% endblock %}

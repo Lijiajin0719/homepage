@@ -50,6 +50,9 @@ def _context(content: dict, lang: str, page: str) -> dict:
 
 def render_site(root: Path, content: dict) -> list[Path]:
     env = make_env(templates_dir(root))
+    # 模板需要按「文件是否真的存在」决定是否渲染下载按钮（例如尚不存在的
+    # assets/cv.pdf）。以 root 为准判定，渲染到 tmp_path 的测试里同样成立。
+    env.globals["asset_exists"] = lambda rel: (root / rel).is_file()
     written: list[Path] = []
     for lang, sub in LANG_DIRS.items():
         out_dir = root / sub if sub else root
