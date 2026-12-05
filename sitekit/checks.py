@@ -30,6 +30,9 @@ SKIP_PREFIX = (
 # 模板里的 t('key') / t("key") 调用
 UI_KEY_CALL = re.compile(r"""\bt\(\s*(['"])([^'"]+)\1""")
 
+# 论文 PDF 的体积上限：超过就报错，避免往仓库里塞大文件、拖慢加载。
+PDF_MAX_BYTES = 5 * 1024 * 1024
+
 # 顶部导航块。导航链接必须在**本语言目录内**：英文页的 `../index.html`
 # 会跳到中文站，用户切到英文后点任意导航又回到中文（曾经就是这样）。
 #
@@ -168,6 +171,19 @@ def check_site(root: Path, content: dict) -> CheckReport:
         image = item.get("image")
         if image and not (root / image).exists():
             report.errors.append(f"research[{item.get('id')}].image 不存在：{image}")
+
+    # 论文 PDF：路径合法性由 validate() 的 _check_relpath 管，这里管「文件真的在」
+    # 与「别把几十兆塞进仓库 / 拖慢首屏」。留空是正常状态（当前 7 篇都没有公开 PDF）。
+    for pub in content.get("publications", []):
+        pdf = pub.get("pdf")
+        if not pdf:
+            continue
+        target = root / pdf
+        if not target.is_file():
+            report.errors.append(f"publications[{pub.get('id')}].pdf 不存在：{pdf}")
+        elif target.stat().st_size > PDF_MAX_BYTES:
+            report.errors.append(
+                f"publications[{pub.get('id')}].pdf 超过 5MB：{pdf}")
 
     avatar = content.get("profile", {}).get("avatar")
     if avatar and not (root / avatar).exists():

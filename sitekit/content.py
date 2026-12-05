@@ -10,7 +10,8 @@ LANGS = ("zh", "en")
 # 页面清单的唯一来源（渲染、sitemap、产物校验共用）。放在本模块是为了断开
 # render ↔ seo 的导入环：两个模块都只依赖 content，谁也不反向依赖对方。
 # 本任务不增删页面，清单必须与现有模板一一对应。
-PAGES = ("index.html", "publications.html", "research.html", "achievements.html")
+PAGES = ("index.html", "publications.html", "research.html",
+         "achievements.html", "opensource.html")
 
 # 项目约束的 CJK 判定正则（迁移脚本与后续 checks 共用，避免各写一份）。
 CJK_RE = re.compile(r"[\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef\u3000-\u303f]")

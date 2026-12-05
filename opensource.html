@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>开源与数据集 · 李佳津</title>
+  <meta name="description" content="用深度学习解决光学与医学图像中的实时性与保真度难题。">
+  <link rel="canonical" href="https://lijiajin0719.github.io/homepage/opensource.html">
+  <link rel="alternate" hreflang="zh" href="https://lijiajin0719.github.io/homepage/opensource.html">
+  <link rel="alternate" hreflang="en" href="https://lijiajin0719.github.io/homepage/en/opensource.html">
+  <link rel="alternate" hreflang="x-default" href="https://lijiajin0719.github.io/homepage/opensource.html">
+  <meta property="og:type" content="profile">
+  <meta property="og:title" content="开源与数据集 · 李佳津">
+  <meta property="og:description" content="用深度学习解决光学与医学图像中的实时性与保真度难题。">
+  <meta property="og:url" content="https://lijiajin0719.github.io/homepage/opensource.html">
+  <link rel="stylesheet" href="css/style.css">
+  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Person", "name": "李佳津", "jobTitle": "医学人工智能 · 博士研究生", "affiliation": {"@type": "Organization", "name": "南京大学 计算机学院"}, "email": "15563866837@163.com", "url": "https://lijiajin0719.github.io/homepage/", "sameAs": ["https://github.com/Lijiajin0719", "https://orcid.org/0009-0006-9159-4503", "https://webofscience.clarivate.cn/wos/author/record/JPW-9300-2023", "https://www.scopus.com/authid/detail.uri?authorId=58158860100"], "knowsAbout": ["图像分割", "目标检测", "多目标追踪", "超分辨重构", "超声平面波重建"]}, {"@type": "ScholarlyArticle", "headline": "Fast High-Fidelity Fourier Ptychographic Microscopy via Wavelet Transform and Linear Attention", "author": {"@type": "Person", "name": "W. Sun†, J. Li†, et al."}, "datePublished": "2025", "isPartOf": {"@type": "Periodical", "name": "Laser \u0026 Photonics Reviews, 2025, e01895"}}, {"@type": "ScholarlyArticle", "headline": "MTCA-Net: Multi-Task Cascade Analysis Network for Real-Time Sperm Tracking and Segmentation", "author": {"@type": "Person", "name": "J. Li, W. Sun, et al."}, "datePublished": "2026", "isPartOf": {"@type": "Periodical", "name": "Advanced Intelligent Systems, 2026, e202501452"}}, {"@type": "ScholarlyArticle", "headline": "DP-HAFNet: A Dual-Path Hierarchical Adaptive Fusion Network for Ultrasound Image Reconstruction from Single Plane-Wave RF Data", "author": {"@type": "Person", "name": "J. Li, W. Sun, et al."}, "datePublished": "2026", "isPartOf": {"@type": "Periodical", "name": "Measurement, 2026, 277: 121562"}}, {"@type": "ScholarlyArticle", "headline": "High-Quality Plane-Wave Image Reconstruction using the U2-Net Deep Learning Model", "author": {"@type": "Person", "name": "J. Li, W. Sun, et al."}, "datePublished": "2024", "isPartOf": {"@type": "Periodical", "name": "2024 IEEE UFFC-JS, 2024, pp. 1-4"}}, {"@type": "ScholarlyArticle", "headline": "LADA Net: A Linear Attention Domain Adaptation Network for Ultrasound Image Reconstruction from Single Plane Wave RF Data", "author": {"@type": "Person", "name": "J. Li, W. Sun, et al."}, "datePublished": "2025", "isPartOf": {"@type": "Periodical", "name": "2025 IEEE International Ultrasonics Symposium (IUS), 2025"}}, {"@type": "ScholarlyArticle", "headline": "Resolution Enhancement in Ultrasound Localization Microscopy using a Super-Resolution Generative Adversarial Network", "author": {"@type": "Person", "name": "Y. Xie, J. Li, et al."}, "datePublished": "2025", "isPartOf": {"@type": "Periodical", "name": "2025 IEEE International Ultrasonics Symposium (IUS), 2025"}}, {"@type": "ScholarlyArticle", "headline": "HOPE-Net: Mamba-Guided Hybrid Omni-Perceptual Enhanced Network for Sperm Detection", "author": {"@type": "Person", "name": "J. Li, W. Sun, et al."}, "datePublished": "2026", "isPartOf": {"@type": "Periodical", "name": "IEEE Journal of Biomedical and Health Informatics, Major Revision"}}]}</script>
+  <script>
+    (function () {
+      var stored = null;
+      try { stored = localStorage.getItem('theme'); } catch (e) {}
+      var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      var theme = stored === 'light' || stored === 'dark' ? stored : (prefersDark ? 'dark' : 'light');
+      document.documentElement.setAttribute('data-theme', theme);
+    })();
+  </script>
+  <script>
+    (function () {
+      document.documentElement.classList.add('js');
+      // Reveal content is hidden behind this class, so a main.js that never
+      // runs would leave every page blank. main.js sets __motionBoot at the
+      // end of its DOMContentLoaded handler; if it is still missing after the
+      // grace period, drop the class and let the content show, unanimated.
+      window.setTimeout(function () {
+        if (!window.__motionBoot) {
+          document.documentElement.classList.remove('js');
+        }
+      }, 2500);
+    })();
+  </script>
+</head>
+<body>
+<a class="skip-link" href="#main">跳到主要内容</a>
+<nav class="navbar" id="navbar">
+  <div class="container">
+    <a href="index.html" class="nav-brand">个人主页</a>
+    <ul class="nav-links" id="nav-links">
+      <li><a href="index.html">首页</a></li>
+      <li><a href="publications.html">论文</a></li>
+      <li><a href="research.html">研究</a></li>
+      <li><a href="achievements.html">成果</a></li>
+    </ul>
+    <div class="nav-actions">
+      <button type="button" class="icon-btn" id="theme-toggle"
+              aria-label="切换主题"
+              data-label-system="主题：跟随系统"
+              data-label-light="主题：浅色"
+              data-label-dark="主题：深色">
+        <span class="theme-icon" aria-hidden="true">
+          <svg data-theme-icon="system" viewBox="0 0 24 24" width="18" height="18" fill="none"
+               stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="8.5"/>
+            <path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor" stroke="none"/>
+          </svg>
+          <svg data-theme-icon="light" viewBox="0 0 24 24" width="18" height="18" fill="none"
+               stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" hidden>
+            <circle cx="12" cy="12" r="4.2"/>
+            <path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.2 5.2l1.9 1.9M16.9 16.9l1.9 1.9M18.8 5.2l-1.9 1.9M7.1 16.9l-1.9 1.9"/>
+          </svg>
+          <svg data-theme-icon="dark" viewBox="0 0 24 24" width="18" height="18" fill="none"
+               stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" hidden>
+            <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/>
+          </svg>
+        </span>
+      </button>
+      <a class="lang-toggle" href="en/opensource.html">EN</a>
+      <button type="button" class="hamburger icon-btn" id="hamburger" aria-label="菜单" aria-expanded="false" aria-controls="nav-links">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </div>
+</nav>
+<main class="container main-content" id="main" tabindex="-1"><h2 class="section-title">开源与数据集</h2>
+<p class="section-subtitle">可公开复用的代码、模型权重与数据。</p>
+
+<div class="card reveal" style="--i:0">
+  <p class="oss-desc">暂无公开项目。</p>
+</div>
+</main>
+<footer class="footer">
+  <div class="container">
+    <p>© 2026 李佳津. All rights reserved.</p>
+    <div class="footer-links">
+      <a href="https://github.com/Lijiajin0719" target="_blank" rel="noopener"><svg class="link-icon" viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg><span>GitHub</span></a>
+      <a href="https://orcid.org/0009-0006-9159-4503" target="_blank" rel="noopener"><img class="link-icon" src="assets/images/orcid.logo.icon.svg" alt="" width="16" height="16" loading="lazy"><span>ORCID</span></a>
+      <a href="https://webofscience.clarivate.cn/wos/author/record/JPW-9300-2023" target="_blank" rel="noopener"><img class="link-icon" src="assets/images/wos-favicon.ico" alt="" width="16" height="16" loading="lazy"><span>Web of Science</span></a>
+      <a href="https://www.scopus.com/authid/detail.uri?authorId=58158860100" target="_blank" rel="noopener"><svg class="link-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+  <rect width="16" height="16" rx="3" fill="#E8701B"/>
+  <text x="8" y="11.4" text-anchor="middle" font-family="system-ui, Segoe UI, sans-serif" font-size="7.5" font-weight="700" fill="#fff">SC</text>
+</svg><span>Scopus</span></a>
+    </div>
+  </div>
+</footer>
+<script src="js/main.js"></script>
+</body>
+</html>

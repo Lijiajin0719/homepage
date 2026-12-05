@@ -50,6 +50,7 @@
       <li><a href="index.html">{{ t('nav.home') }}</a></li>
       <li><a href="publications.html">{{ t('nav.publications') }}</a></li>
       <li><a href="research.html">{{ t('nav.research') }}</a></li>
+      {% if content.opensource %}<li><a href="opensource.html">{{ t('nav.opensource') }}</a></li>{% endif %}
       <li><a href="achievements.html">{{ t('nav.achievements') }}</a></li>
     </ul>
     <div class="nav-actions">

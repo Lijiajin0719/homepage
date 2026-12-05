@@ -20,6 +20,10 @@
       "zh": "研究",
       "en": "Research"
     },
+    "nav.opensource": {
+      "zh": "开源",
+      "en": "Open Source"
+    },
     "nav.achievements": {
       "zh": "成果",
       "en": "Achievements"
@@ -259,6 +263,34 @@
     "pub.view": {
       "zh": "查看论文",
       "en": "View paper"
+    },
+    "oss.title": {
+      "zh": "开源与数据集",
+      "en": "Open Source & Datasets"
+    },
+    "oss.subtitle": {
+      "zh": "可公开复用的代码、模型权重与数据。",
+      "en": "Publicly reusable code, model weights and data."
+    },
+    "oss.kind.code": {
+      "zh": "代码",
+      "en": "Code"
+    },
+    "oss.kind.dataset": {
+      "zh": "数据集",
+      "en": "Dataset"
+    },
+    "oss.kind.model": {
+      "zh": "模型",
+      "en": "Model"
+    },
+    "oss.view": {
+      "zh": "查看",
+      "en": "View"
+    },
+    "oss.empty": {
+      "zh": "暂无公开项目。",
+      "en": "No public projects yet."
     }
   },
   "profile": {

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}{{ t('oss.title') }} · {{ pick(content.profile.name, lang) }}{% endblock %}
+{% block og_title %}{{ t('oss.title') }} · {{ pick(content.profile.name, lang) }}{% endblock %}
+{% block main_class %} main-content{% endblock %}
+{% block content %}
+<h2 class="section-title">{{ t('oss.title') }}</h2>
+<p class="section-subtitle">{{ t('oss.subtitle') }}</p>
+
+{% if content.opensource %}
+{% set KIND_LABEL = {'code': t('oss.kind.code'),
+                     'dataset': t('oss.kind.dataset'),
+                     'model': t('oss.kind.model')} %}
+<div class="oss-grid">
+  {% for item in content.opensource %}
+  <article class="oss-card card reveal" style="--i:{{ loop.index0 }}">
+    <div class="oss-head">
+      <h3><a href="{{ item.url }}" target="_blank" rel="noopener">{{ item.name }}</a></h3>
+      <span class="badge badge-{{ 'green' if item.kind == 'code' else 'blue' }}">{{ KIND_LABEL.get(item.kind, item.kind) }}</span>
+    </div>
+    <p class="oss-desc">{{ pick(item.desc, lang) }}</p>
+    <div class="oss-foot">
+      {% if item.license %}<span class="badge badge-gray">{{ item.license }}</span>{% endif %}
+      <a class="btn" href="{{ item.url }}" target="_blank" rel="noopener">{{ t('oss.view') }}</a>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card reveal" style="--i:0">
+  <p class="oss-desc">{{ t('oss.empty') }}</p>
+</div>
+{% endif %}
+{% endblock %}
