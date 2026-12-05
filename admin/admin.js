@@ -23,6 +23,7 @@
 
   const panel = document.querySelector('#panel');
   const tabsEl = document.querySelector('#tabs');
+  const tabTitle = document.querySelector('#tab-title');
   const dirtyFlag = document.querySelector('#dirty-flag');
   const meter = document.querySelector('#meter');
   const btnSave = document.querySelector('#btn-save');
@@ -848,6 +849,12 @@
       tabsEl.querySelectorAll('button[data-tab]'),
       (btn) => btn.classList.toggle('active', btn.dataset.tab === tab),
     );
+    const active = tabsEl.querySelector(`button[data-tab="${tab}"]`);
+    if (active && tabTitle) {
+      const name = active.textContent.trim();
+      tabTitle.textContent = name;
+      document.title = `${name} · 主页后台`;
+    }
     renderTab(tab);
   }
 

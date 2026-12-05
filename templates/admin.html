@@ -13,43 +13,57 @@
 </div>
 
 <div id="app">
-  <header class="topbar">
-    <h1>主页后台</h1>
-    <div class="meter" id="meter" title="英文翻译完整度">英文翻译 -/-</div>
-    <div class="actions">
-      <span id="dirty-flag" class="dirty" hidden>未保存</span>
-      <button id="btn-save" type="button">保存</button>
-      <button id="btn-build" type="button">保存并构建</button>
-      <button id="btn-publish" type="button">保存并发布</button>
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-mark">李</span>
+      <span class="brand-text">主页后台</span>
     </div>
-  </header>
 
-  <nav class="tabs" id="tabs">
-    <button type="button" data-tab="profile" class="active">个人信息</button>
-    <button type="button" data-tab="education">教育与动态</button>
-    <button type="button" data-tab="publications">论文</button>
-    <button type="button" data-tab="research">研究</button>
-    <button type="button" data-tab="achievements">成果</button>
-    <button type="button" data-tab="opensource">开源</button>
-    <button type="button" data-tab="ui">界面文案</button>
-    <button type="button" data-tab="site">站点设置</button>
-    <button type="button" data-tab="media">媒体库</button>
-    <button type="button" data-tab="publish">发布</button>
-  </nav>
+    <nav class="side-nav" id="tabs">
+      <div class="nav-group">内容</div>
+      <button type="button" data-tab="profile" class="active">个人信息</button>
+      <button type="button" data-tab="education">教育与动态</button>
+      <button type="button" data-tab="publications">论文</button>
+      <button type="button" data-tab="research">研究</button>
+      <button type="button" data-tab="achievements">成果</button>
+      <button type="button" data-tab="opensource">开源</button>
 
-  <div id="error-panel" class="notice" hidden>
-    <div class="notice-head">
-      <strong id="error-title"></strong>
-      <button type="button" id="error-close" class="btn btn-small">关闭</button>
+      <div class="nav-group">设置</div>
+      <button type="button" data-tab="ui">界面文案</button>
+      <button type="button" data-tab="site">站点设置</button>
+      <button type="button" data-tab="media">媒体库</button>
+
+      <div class="nav-group">发布</div>
+      <button type="button" data-tab="publish">发布与备份</button>
+    </nav>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <h1 id="tab-title">个人信息</h1>
+      <div class="actions">
+        <span id="dirty-flag" class="dirty" hidden>未保存</span>
+        <span class="meter" id="meter" title="英文翻译完整度">英文翻译 -/-</span>
+        <button id="btn-save" type="button">保存</button>
+        <button id="btn-build" type="button">保存并构建</button>
+        <button id="btn-publish" type="button" class="btn-primary">保存并发布</button>
+      </div>
+    </header>
+
+    <div id="error-panel" class="notice" hidden>
+      <div class="notice-head">
+        <strong id="error-title"></strong>
+        <button type="button" id="error-close" class="btn btn-small">关闭</button>
+      </div>
+      <ul id="error-list" class="notice-list"></ul>
+      <details id="warn-box" hidden>
+        <summary id="warn-summary"></summary>
+        <ul id="warn-list" class="notice-list"></ul>
+      </details>
     </div>
-    <ul id="error-list" class="notice-list"></ul>
-    <details id="warn-box" hidden>
-      <summary id="warn-summary"></summary>
-      <ul id="warn-list" class="notice-list"></ul>
-    </details>
+
+    <main id="panel"></main>
   </div>
-
-  <main id="panel"></main>
 </div>
 
 <dialog id="media-picker" class="picker">
@@ -65,7 +79,7 @@
 <div id="toast" role="status" aria-live="polite"></div>
 
 <!--
-  这里是外壳：顶栏、标签页、错误面板、#panel、#toast、选图弹窗、datalist#media-paths。
+  这里是外壳：左侧导航、顶栏、错误面板、#panel、#toast、选图弹窗、datalist#media-paths。
   逻辑全在 /admin/*.js。
 
   为什么用经典 <script> 而不是 <script type="module">：
