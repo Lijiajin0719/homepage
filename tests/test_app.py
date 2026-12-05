@@ -158,3 +158,34 @@ def test_put_without_origin_is_rejected(client):
     assert resp.status_code == 403
     assert "跨源" in resp.get_json()["message"]
 
+
+
+def test_content_api_preserves_key_order(client):
+    """后台保存不得重排 content.json 的键：jsonify 默认 sort_keys=True 会把
+    整个文件按字母重排，每次保存都产生上千行假 diff。"""
+    headers = {"X-Admin-Token": "test-token"}
+    original = client.get("/api/content", headers=headers).get_data(as_text=True)
+    assert original.index('"site"') < original.index('"achievements"')
+
+    content = client.get("/api/content", headers=headers).get_json()
+    resp = client.put("/api/content", json=content, headers={**headers, **ORIGIN})
+    assert resp.status_code == 200
+
+    after = client.get("/api/content", headers=headers).get_data(as_text=True)
+    assert after.index('"site"') < after.index('"achievements"')
+
+
+def test_put_content_keeps_original_key_order_on_disk(client, tmp_path):
+    """PUT 之后磁盘上的文件也要保持原键序，且只有被改的那一行变化。"""
+    headers = {"X-Admin-Token": "test-token"}
+    content = client.get("/api/content", headers=headers).get_json()
+    before = (tmp_path / "content.json").read_text(encoding="utf-8")
+    content["profile"]["name"]["en"] = "Ordered Name"
+    resp = client.put("/api/content", json=content, headers={**headers, **ORIGIN})
+    assert resp.status_code == 200
+    after = (tmp_path / "content.json").read_text(encoding="utf-8")
+    assert after.index('"site"') < after.index('"achievements"')
+    changed = [
+        (a, b) for a, b in zip(before.splitlines(), after.splitlines()) if a != b
+    ]
+    assert changed == [('      "en": "Jiajin Li"', '      "en": "Ordered Name"')]

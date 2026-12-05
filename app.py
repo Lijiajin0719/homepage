@@ -95,6 +95,9 @@ def _find_refs(node, target: str, path: str = "", out: list[str] | None = None) 
 
 def create_app(root: Path) -> Flask:
     app = Flask(__name__, template_folder=str(root / "templates"))
+    # jsonify 默认按字母序重排键，会让后台每存一次就把 content.json 整体重排，
+    # 产生上千行的假 diff。关掉后 GET/PUT 都保持文件里的原始键序。
+    app.json.sort_keys = False
     app.config["ROOT"] = root
     app.config["MAX_CONTENT_LENGTH"] = MAX_UPLOAD + 1024
     app.config["ADMIN_TOKEN"] = os.environ.get("ADMIN_TOKEN") or secrets.token_urlsafe(32)
@@ -144,7 +147,7 @@ def create_app(root: Path) -> Flask:
         tmp = content_file.with_suffix(".json.tmp")
         try:
             tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n",
-                           encoding="utf-8")
+                           encoding="utf-8", newline="\n")
             os.replace(tmp, content_file)
         except BaseException:
             tmp.unlink(missing_ok=True)
