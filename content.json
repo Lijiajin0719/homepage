@@ -36,6 +36,26 @@
       "zh": "EN",
       "en": "中文"
     },
+    "a11y.theme": {
+      "zh": "切换主题",
+      "en": "Toggle theme"
+    },
+    "a11y.theme.system": {
+      "zh": "主题：跟随系统",
+      "en": "Theme: system"
+    },
+    "a11y.theme.light": {
+      "zh": "主题：浅色",
+      "en": "Theme: light"
+    },
+    "a11y.theme.dark": {
+      "zh": "主题：深色",
+      "en": "Theme: dark"
+    },
+    "a11y.menu": {
+      "zh": "菜单",
+      "en": "Menu"
+    },
     "home.intro.title": {
       "zh": "个人简介",
       "en": "About Me"

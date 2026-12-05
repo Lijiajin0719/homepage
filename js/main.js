@@ -1,6 +1,62 @@
 /* ========== Main Interaction Script ========== */
 
 document.addEventListener('DOMContentLoaded', function () {
+  /* ---------- Theme: system -> light -> dark ---------- */
+  // Labels come from the data-label-* attributes rendered by the template,
+  // so this file stays free of localized (non-ASCII) text.
+  function initTheme() {
+    const btn = document.getElementById('theme-toggle');
+    if (!btn) return;
+
+    const icons = document.querySelectorAll('[data-theme-icon]');
+
+    function current() {
+      try {
+        return localStorage.getItem('theme') || 'system';
+      } catch (e) {
+        return 'system';
+      }
+    }
+
+    function apply(mode) {
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const theme = mode === 'system' ? (prefersDark ? 'dark' : 'light') : mode;
+      document.documentElement.setAttribute('data-theme', theme);
+
+      // SVGElement has no `hidden` IDL attribute (it lives on HTMLElement),
+      // so toggle the content attribute directly instead of using el.hidden.
+      Array.prototype.forEach.call(icons, function (el) {
+        if (el.getAttribute('data-theme-icon') === mode) {
+          el.removeAttribute('hidden');
+        } else {
+          el.setAttribute('hidden', '');
+        }
+      });
+
+      btn.setAttribute('aria-label', btn.getAttribute('data-label-' + mode));
+    }
+
+    btn.addEventListener('click', function () {
+      const order = ['system', 'light', 'dark'];
+      const next = order[(order.indexOf(current()) + 1) % order.length];
+      try {
+        localStorage.setItem('theme', next);
+      } catch (e) {}
+      apply(next);
+    });
+
+    // Apply before registering the media-query listener: on engines without
+    // MediaQueryList#addEventListener the initial state must still be painted.
+    apply(current());
+
+    // Follow the OS only while the user has not picked a theme explicitly.
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () {
+      if (current() === 'system') apply('system');
+    });
+  }
+
+  initTheme();
+
   /* ---------- Active Nav Link ---------- */
   // 导航链接是相对路径（中文页 "index.html"，英文页 "../index.html"），
   // 因此比较文件名而不是整条 href。

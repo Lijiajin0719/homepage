@@ -15,6 +15,15 @@
   <meta property="og:url" content="https://lijiajin0719.github.io/homepage/publications.html">
   <link rel="stylesheet" href="css/style.css">
   <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Person", "name": "李佳津", "jobTitle": "医学人工智能 · 博士研究生", "affiliation": {"@type": "Organization", "name": "南京大学 计算机学院"}, "email": "15563866837@163.com", "url": "https://lijiajin0719.github.io/homepage/", "sameAs": ["https://github.com/Lijiajin0719", "https://orcid.org/0009-0006-9159-4503", "https://webofscience.clarivate.cn/wos/author/record/JPW-9300-2023", "https://www.scopus.com/authid/detail.uri?authorId=58158860100"], "knowsAbout": ["图像分割", "目标检测", "多目标追踪", "超分辨重构", "超声平面波重建"]}, {"@type": "ScholarlyArticle", "headline": "Fast High-Fidelity Fourier Ptychographic Microscopy via Wavelet Transform and Linear Attention", "author": {"@type": "Person", "name": "W. Sun†, J. Li†, et al."}, "datePublished": "2025", "isPartOf": {"@type": "Periodical", "name": "Laser \u0026 Photonics Reviews, 2025, e01895"}}, {"@type": "ScholarlyArticle", "headline": "MTCA-Net: Multi-Task Cascade Analysis Network for Real-Time Sperm Tracking and Segmentation", "author": {"@type": "Person", "name": "J. Li, W. Sun, et al."}, "datePublished": "2026", "isPartOf": {"@type": "Periodical", "name": "Advanced Intelligent Systems, 2026, e202501452"}}, {"@type": "ScholarlyArticle", "headline": "DP-HAFNet: A Dual-Path Hierarchical Adaptive Fusion Network for Ultrasound Image Reconstruction from Single Plane-Wave RF Data", "author": {"@type": "Person", "name": "J. Li, W. Sun, et al."}, "datePublished": "2026", "isPartOf": {"@type": "Periodical", "name": "Measurement, 2026, 277: 121562"}}, {"@type": "ScholarlyArticle", "headline": "High-Quality Plane-Wave Image Reconstruction using the U2-Net Deep Learning Model", "author": {"@type": "Person", "name": "J. Li, W. Sun, et al."}, "datePublished": "2024", "isPartOf": {"@type": "Periodical", "name": "2024 IEEE UFFC-JS, 2024, pp. 1-4"}}, {"@type": "ScholarlyArticle", "headline": "LADA Net: A Linear Attention Domain Adaptation Network for Ultrasound Image Reconstruction from Single Plane Wave RF Data", "author": {"@type": "Person", "name": "J. Li, W. Sun, et al."}, "datePublished": "2025", "isPartOf": {"@type": "Periodical", "name": "2025 IEEE International Ultrasonics Symposium (IUS), 2025"}}, {"@type": "ScholarlyArticle", "headline": "Resolution Enhancement in Ultrasound Localization Microscopy using a Super-Resolution Generative Adversarial Network", "author": {"@type": "Person", "name": "Y. Xie, J. Li, et al."}, "datePublished": "2025", "isPartOf": {"@type": "Periodical", "name": "2025 IEEE International Ultrasonics Symposium (IUS), 2025"}}, {"@type": "ScholarlyArticle", "headline": "HOPE-Net: Mamba-Guided Hybrid Omni-Perceptual Enhanced Network for Sperm Detection", "author": {"@type": "Person", "name": "J. Li, W. Sun, et al."}, "datePublished": "2026", "isPartOf": {"@type": "Periodical", "name": "IEEE Journal of Biomedical and Health Informatics, Major Revision"}}]}</script>
+  <script>
+    (function () {
+      var stored = null;
+      try { stored = localStorage.getItem('theme'); } catch (e) {}
+      var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      var theme = stored === 'light' || stored === 'dark' ? stored : (prefersDark ? 'dark' : 'light');
+      document.documentElement.setAttribute('data-theme', theme);
+    })();
+  </script>
 </head>
 <body>
 <nav class="navbar" id="navbar">
@@ -28,8 +37,32 @@
       <li><a href="cv.html">履历</a></li>
     </ul>
     <div class="nav-actions">
+      <button type="button" class="icon-btn" id="theme-toggle"
+              aria-label="切换主题"
+              data-label-system="主题：跟随系统"
+              data-label-light="主题：浅色"
+              data-label-dark="主题：深色">
+        <span class="theme-icon" aria-hidden="true">
+          <svg data-theme-icon="system" viewBox="0 0 24 24" width="18" height="18" fill="none"
+               stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="8.5"/>
+            <path d="M12 3.5a8.5 8.5 0 0 1 0 17Z" fill="currentColor" stroke="none"/>
+          </svg>
+          <svg data-theme-icon="light" viewBox="0 0 24 24" width="18" height="18" fill="none"
+               stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" hidden>
+            <circle cx="12" cy="12" r="4.2"/>
+            <path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.2 5.2l1.9 1.9M16.9 16.9l1.9 1.9M18.8 5.2l-1.9 1.9M7.1 16.9l-1.9 1.9"/>
+          </svg>
+          <svg data-theme-icon="dark" viewBox="0 0 24 24" width="18" height="18" fill="none"
+               stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" hidden>
+            <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/>
+          </svg>
+        </span>
+      </button>
       <a class="lang-toggle" href="en/publications.html">EN</a>
-      <button class="hamburger" id="hamburger" aria-label="Menu"><span></span><span></span><span></span></button>
+      <button type="button" class="hamburger icon-btn" id="hamburger" aria-label="菜单" aria-expanded="false" aria-controls="nav-links">
+        <span></span><span></span><span></span>
+      </button>
     </div>
   </div>
 </nav>
