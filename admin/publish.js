@@ -30,6 +30,9 @@
    * @param {HTMLElement} root
    * @param {object} deps
    * @param {function(string, object=): Promise<object>} deps.api
+   * @param {Promise<{data?: object, err?: Error}>} [deps.status]
+   *        admin.js 进页时已经拉好的 /api/status（永不 reject），refresh() 与
+   *        runPreview() 共用，省掉一次重复请求。
    * @param {function(string, string[]): void} [deps.onError]
    * @param {function(): Promise<void>} [deps.onRestored]  备份恢复成功后让 admin.js 重新载入内容
    */
@@ -54,7 +57,11 @@
 
     // ---- 操作 ----
     const actions = el('div', 'pub-actions');
-    const previewBtn = makeButton('预览待提交内容', 'btn', () => { runPreview(); });
+    const previewBtn = makeButton('预览待提交内容', 'btn', () => {
+      // 手动点预览必须拿最新状态，不能复用进页时那一份。
+      dropStatus();
+      runPreview();
+    });
     previewBtn.id = 'btn-preview';
     const publishBtn = makeButton('发布', 'btn btn-primary', onPublishClick);
     publishBtn.id = 'btn-do-publish';
@@ -84,6 +91,25 @@
     let armed = false;
     let running = false;
 
+    // /api/status 单飞：进页时 admin.js 已经拉过一次（deps.status），refresh() 与
+    // runPreview() 共用同一个在飞请求，不再各发一次。状态真正变了（发布 / 手动点预览）
+    // 才用 dropStatus() 作废，让下一次 refreshStatus() 重新拉。
+    let statusInFlight = deps.status || null;
+
+    function dropStatus() {
+      statusInFlight = null;
+    }
+
+    function loadStatus() {
+      if (!statusInFlight) {
+        statusInFlight = api('/api/status').then(
+          (data) => ({ data }),
+          (err) => ({ err }),
+        );
+      }
+      return statusInFlight;
+    }
+
     function syncButtons() {
       previewBtn.disabled = running;
       publishBtn.disabled = running || !previewOk;
@@ -101,18 +127,23 @@
       lines.forEach((line) => logBox.append(el('pre', 'log-line', line)));
     }
 
+    // 进页时的占位日志。之后 #publish-log 只由 runPreview() / runPublish() / 恢复备份
+    // 改写 —— refresh() 绝不碰它（见 refresh() 上方说明）。
+    log(['点「预览待提交内容」查看将要提交的文件；预览成功后「发布」按钮才会启用。']);
+
     async function refreshStatus() {
-      try {
-        const data = await api('/api/status');
+      const result = await loadStatus();
+      if (result.err) {
         // remote 已由后端掩码成 https://***@host/path，这里只负责显示。
-        remote.value.textContent = data.remote || '（未配置 origin 远程仓库）';
-        const list = Array.isArray(data.files) ? data.files : [];
-        files.value.textContent = list.length ? `${list.length} 个文件有改动` : '工作区干净';
-        fresh.value.textContent = data.build_fresh ? '产物是最新的' : '内容已改动但尚未构建';
-        credNotice.hidden = !data.remote_has_credentials;
-      } catch (err) {
-        remote.value.textContent = `获取失败：${err.message}`;
+        remote.value.textContent = `获取失败：${result.err.message}`;
+        return;
       }
+      const data = result.data || {};
+      remote.value.textContent = data.remote || '（未配置 origin 远程仓库）';
+      const list = Array.isArray(data.files) ? data.files : [];
+      files.value.textContent = list.length ? `${list.length} 个文件有改动` : '工作区干净';
+      fresh.value.textContent = data.build_fresh ? '产物是最新的' : '内容已改动但尚未构建';
+      credNotice.hidden = !data.remote_has_credentials;
     }
 
     async function runPreview() {
@@ -209,6 +240,8 @@
         ? '发布未成功，详见下方日志；修好问题后请重新预览。'
         : '发布流程已结束，详见下方日志。';
 
+      // 推送之后工作区状态一定变了，作废进页时那份 /api/status 再重新拉。
+      dropStatus();
       await refreshStatus();
       await refreshBackups();
 
@@ -271,10 +304,18 @@
       });
     }
 
+    /**
+     * 备份列表与预览日志是两块独立内容。
+     *
+     * 旧实现在这里 log([...]) 写占位文案，而 admin.js 的 renderTab 不 await refresh()，
+     * 「保存并发布」紧接着 runPreview()；/api/backups 比 /api/publish/preview 慢时，
+     * refresh() 会在预览写完日志之后把 #publish-log 整个覆盖回占位文案 —— 待提交文件
+     * 清单 / diff_stat / build_fresh 提示全部丢失，而「发布」按钮却已经启用了。
+     * 所以 refresh() 只刷状态与备份列表，一个字都不写 #publish-log。
+     */
     async function refresh() {
       await refreshStatus();
       await refreshBackups();
-      log(['点「预览待提交内容」查看将要提交的文件；预览成功后「发布」按钮才会启用。']);
     }
 
     syncButtons();

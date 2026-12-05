@@ -34,6 +34,7 @@
   let busy = false;
   let currentTab = 'profile';
   let publishApi = null;
+  let mediaApi = null;
 
   // ---------------------------------------------------------------- 字段名 → 中文标签
   //
@@ -120,31 +121,44 @@
 
   // ---------------------------------------------------------------- 枚举 / 长文本 / 图片
 
-  // 键名（末段）命中即渲染成 <select>。value 必须是后端 validate() 认的原始取值。
-  const ENUM_FIELDS = {
-    category: [
+  // 按**路径模式**（数字下标统一成 []）匹配，命中才渲染成 <select>。
+  // value 必须是后端 validate() 认的原始取值。
+  //
+  // 早期版本按裸键名（category / section / tone / level）匹配，虽然当前 content.json
+  // 只命中预期的 5 种结构，但以后任何位置新增同名字段都会被悄悄渲染成下拉，
+  // 而下拉只放行预设取值 —— 用户改不动的字段会被静默丢弃。改成路径模式后，
+  // 新增同名字段一律退回普通输入框。
+  const ENUM_OPTIONS = {
+    'publications[].category': [
       { value: 'published', label: 'published（已接收）' },
       { value: 'conference', label: 'conference（会议论文）' },
       { value: 'review', label: 'review（审稿中）' },
     ],
-    section: [
+    'research[].section': [
       { value: 'fpm', label: 'fpm（傅里叶叠层显微）' },
       { value: 'photoacoustic', label: 'photoacoustic（光声）' },
       { value: 'sperm', label: 'sperm（精子分析）' },
       { value: 'ultrasound', label: 'ultrasound（超声）' },
     ],
-    tone: [
-      { value: 'blue', label: 'blue（蓝）' },
-      { value: 'green', label: 'green（绿）' },
-      { value: 'yellow', label: 'yellow（黄）' },
-      { value: 'gray', label: 'gray（灰）' },
-    ],
-    level: [
+    'achievements.competitions[].level': [
       { value: 'gold', label: 'gold（金奖）' },
       { value: 'silver', label: 'silver（银奖）' },
       { value: 'other', label: 'other（其他）' },
     ],
   };
+
+  // 徽章色调在 publications / research 两处都有，用「以 .badges[].tone 结尾」通配。
+  const ENUM_SUFFIXES = [
+    {
+      re: /(^|\.)badges\[\]\.tone$/,
+      options: [
+        { value: 'blue', label: 'blue（蓝）' },
+        { value: 'green', label: 'green（绿）' },
+        { value: 'yellow', label: 'yellow（黄）' },
+        { value: 'gray', label: 'gray（灰）' },
+      ],
+    },
+  ];
 
   // 这些键名（或值长度 > 120）用 <textarea rows=4>。
   const LONG_KEYS = new Set(['bibtex', 'statement']);
@@ -212,9 +226,14 @@
     return path ? `${path}.${key}` : key;
   }
 
-  /** 数字段换成 [] 的模式路径，用来查「这一类条目」的标签。 */
+  /**
+   * 数字段换成 [] 的模式路径，用来查「这一类条目」的标签 / 枚举。
+   *
+   * `publications.0.category` → `publications[].category`，与 LABELS / ENUM_OPTIONS
+   * 里手写的键一致（注意是 `[]` 直接贴在上一段后面，不留点号）。
+   */
   function normalize(path) {
-    return path.replace(/(^|\.)(\d+)(?=\.|$)/g, '$1[]');
+    return path.replace(/(^|\.)\d+(?=\.|$)/g, '[]');
   }
 
   function labelFor(path, key) {
@@ -223,6 +242,16 @@
     if (LABELS[pattern]) return LABELS[pattern];
     if (LABELS[key]) return LABELS[key];
     return key; // 映射缺失时回退原始键名，不静默隐藏字段
+  }
+
+  /** 该路径是不是枚举字段；是则返回选项数组，否则 null。 */
+  function enumOptionsFor(path) {
+    const pattern = normalize(path);
+    if (Object.prototype.hasOwnProperty.call(ENUM_OPTIONS, pattern)) {
+      return ENUM_OPTIONS[pattern];
+    }
+    const hit = ENUM_SUFFIXES.find((entry) => entry.re.test(pattern));
+    return hit ? hit.options : null;
   }
 
   function lastSegment(path) {
@@ -239,14 +268,26 @@
     return { zh: '', en: '' };
   }
 
+  /**
+   * 生成一个没被占用的 id。
+   *
+   * 后端 validate() 的 id 去重是**跨 publications + research** 共用一个 seen 集合，
+   * 所以这里不能只看本列表：把 publications[0].id 手改成 res-1 之后再「新增研究项目」，
+   * 只扫 research 就会又发一个 res-1，保存时才报跨类重复。直接并入两个列表的全部 id。
+   */
   function nextId(prefix, listPath) {
-    const list = getPath(listPath);
     const used = new Set();
-    if (Array.isArray(list)) {
+    const collect = (list) => {
+      if (!Array.isArray(list)) return;
       list.forEach((item) => {
-        if (item && typeof item === 'object' && typeof item.id === 'string') used.add(item.id);
+        if (item && typeof item === 'object' && item.id !== undefined && item.id !== null) {
+          used.add(String(item.id));
+        }
       });
-    }
+    };
+    collect(getPath('publications'));
+    collect(getPath('research'));
+    collect(getPath(listPath));
     let n = 1;
     while (used.has(`${prefix}-${n}`)) n += 1;
     return `${prefix}-${n}`;
@@ -349,6 +390,18 @@
     return IMAGE_KEYS.has(key) || value.startsWith(IMAGE_PREFIX);
   }
 
+  /**
+   * 预览图只加载 assets/images/ 下的相对路径。
+   *
+   * 旧实现是 `'/' + text.replace(/^\/+/, '')`：用户输入的任何相对路径都会被加载
+   * （`/` 前缀让 javascript: / data: 不可达，所以不是 XSS，但仍是「任意同源路径探测」）。
+   * 这里把白名单收死，并且拒绝 .. 段，免得预览去拉 assets/images/ 之外的文件。
+   */
+  function isPreviewable(text) {
+    if (!text.startsWith(IMAGE_PREFIX)) return false;
+    return text.split('/').every((segment) => segment !== '..');
+  }
+
   // ---------------------------------------------------------------- 叶子控件
 
   function fieldWrap(label) {
@@ -360,7 +413,7 @@
   function textField(label, path, value, key) {
     const wrap = fieldWrap(label);
 
-    const options = ENUM_FIELDS[key];
+    const options = enumOptionsFor(path);
     if (options) {
       const select = el('select');
       select.dataset.path = path;
@@ -410,14 +463,28 @@
       preview.alt = '';
       preview.loading = 'lazy';
       preview.hidden = true;
+      const notice = el('span', 'muted');
+      notice.hidden = true;
       const syncPreview = () => {
         const text = input.value.trim();
-        preview.hidden = !text;
-        if (text) preview.src = `/${text.replace(/^\/+/, '')}`;
+        const ok = isPreviewable(text);
+        preview.hidden = !ok;
+        if (ok) {
+          preview.src = `/${text}`;
+          notice.hidden = true;
+          notice.textContent = '';
+          return;
+        }
+        preview.removeAttribute('src');
+        // 空值不算「路径不对」，不必提示；其它一律明说为什么不显示预览。
+        notice.hidden = text === '';
+        notice.textContent = text === ''
+          ? ''
+          : `未显示预览：只接受 ${IMAGE_PREFIX} 开头的相对路径（不含 .. 段）。`;
       };
       input.addEventListener('input', syncPreview);
       syncPreview();
-      row.append(pick, preview);
+      row.append(pick, preview, notice);
       wrap.append(row);
     }
     return wrap;
@@ -430,9 +497,48 @@
     input.step = '1';
     input.value = String(value);
     input.dataset.path = path;
-    // 必须写回数字：publications[].year 是整数，写成字符串 validate() 会报错。
-    input.addEventListener('input', () => setPath(path, Number(input.value)));
-    wrap.append(input);
+
+    // 原值是整数（publications[].year 就是）时必须写回整数：validate() 只认
+    // isinstance(int)，1.5 会被拒，而 1e5 / 1.5 这类输入如果不拦就直接落库。
+    const mustBeInteger = Number.isInteger(value);
+    const error = el('p', 'muted');
+    error.hidden = true;
+    error.style.color = 'var(--danger)';
+
+    const reject = (message) => {
+      input.style.borderColor = 'var(--danger)';
+      input.setAttribute('aria-invalid', 'true');
+      error.textContent = message;
+      error.hidden = false;
+    };
+    const accept = () => {
+      input.style.borderColor = '';
+      input.removeAttribute('aria-invalid');
+      error.textContent = '';
+      error.hidden = true;
+    };
+
+    input.addEventListener('input', () => {
+      const raw = input.value.trim();
+      // 空串不写回：Number('') === 0，旧实现会把清空静默变成 0（站点显示「0 年」）。
+      if (raw === '') {
+        // 现读当前值而不是渲染时捕获的 value：先改成 2026 再清空，提示不能还写 2025。
+        reject(`已清空，未写回；原值仍是 ${getPath(path)}。`);
+        return;
+      }
+      const num = Number(raw);
+      if (!Number.isFinite(num)) {
+        reject(`「${raw}」不是数字，未写回。`);
+        return;
+      }
+      if (mustBeInteger && !Number.isInteger(num)) {
+        reject(`这里必须是整数，「${raw}」未写回。`);
+        return;
+      }
+      accept();
+      setPath(path, num);
+    });
+    wrap.append(input, error);
     return wrap;
   }
 
@@ -563,7 +669,7 @@
    *  数组                      → listEditor（元素再递归回本函数）
    *  普通对象                  → 逐键递归（带点号的键按前缀分组）
    *  字符串                    → <input> / <textarea> / <select> / 图片输入框
-   *  数字                      → <input type=number>，写回 Number()
+   *  数字                      → <input type=number>，只有合法数字才写回（见 numberField）
    *  布尔                      → <input type=checkbox>，写回 true/false
    */
   function renderNode(path, value, key, opts) {
@@ -607,12 +713,18 @@
   function renderTab(tab) {
     currentTab = tab;
     publishApi = null;
+    // 离开媒体库时把粘贴接管摘掉（media.js 的 document 级 paste 监听器只绑一次，
+    // 靠 activeMedia 指向「当前挂载的实例」来路由，destroy() 就是把指针清空）。
+    if (mediaApi) {
+      mediaApi.destroy();
+      mediaApi = null;
+    }
     panel.replaceChildren();
 
     if (tab === 'media') {
       const wrap = el('div', 'tab-body');
       panel.append(wrap);
-      const mediaApi = initMedia(wrap, {
+      mediaApi = initMedia(wrap, {
         api,
         isActive: () => currentTab === 'media',
         onPick: (path) => copyPath(path),
@@ -633,8 +745,16 @@
     if (tab === 'publish') {
       const wrap = el('div', 'tab-body');
       panel.append(wrap);
+      // /api/status 只在这里拉一次，publish.js 的 refresh() 与 runPreview() 共用同一份，
+      // 不再各发一次。包成永不 reject 的 promise：用户切走标签页时不会留下
+      // unhandled rejection，失败信息由 publish.js 自己显示。
+      const status = api('/api/status').then(
+        (data) => ({ data }),
+        (err) => ({ err }),
+      );
       publishApi = initPublish(wrap, {
         api,
+        status,
         onError: (title, errors) => showErrors(title, errors),
         onRestored: async () => { await reloadContent(); },
       });

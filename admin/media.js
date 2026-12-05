@@ -11,6 +11,29 @@
 
   const ACCEPT = 'image/png,image/jpeg,image/gif,image/webp';
 
+  // ------------------------------------------------------------ 粘贴接管的单例路由
+  //
+  // 早期版本在 initMedia 里 document.addEventListener('paste', …)：每进出一次媒体库
+  // 就多挂一个监听器，旧监听器的 isActive 闭包共享 currentTab 不会失效，于是
+  // 「进出 3 次 → 一次 Ctrl+V 触发 3 次 /api/upload，同一张图被传 3 份」。
+  //
+  // 改成：document 上永远只有**一个** paste 监听器，它把事件转发给 activeMedia
+  // 指向的「当前挂载的那一个实例」。initMedia 再怎么重跑都不会叠加监听器。
+
+  let activeMedia = null;
+  let pasteBound = false;
+
+  function onDocumentPaste(event) {
+    if (!activeMedia) return;
+    activeMedia.handlePaste(event);
+  }
+
+  function bindPasteOnce() {
+    if (pasteBound) return;
+    pasteBound = true;
+    document.addEventListener('paste', onDocumentPaste);
+  }
+
   function fetchNames(api) {
     return api('/api/images').then((data) => (Array.isArray(data.images) ? data.images : []));
   }
@@ -65,6 +88,8 @@
    * @param {function(string): void} [deps.onError]
    * @param {function(string): Promise<void>} [deps.onUploaded]
    * @param {function(string): Promise<void>} [deps.onDeleted]
+   * @returns {{refresh: function, upload: function, handlePaste: function, destroy: function}}
+   *          destroy() 摘掉粘贴接管（换标签页时由 admin.js 调用）。
    */
   function initMedia(root, deps) {
     const api = deps.api;
@@ -178,15 +203,24 @@
       uploadAll(event.dataTransfer.files);
     });
 
-    document.addEventListener('paste', (event) => {
+    function handlePaste(event) {
       if (isActive && !isActive()) return;
       const files = event.clipboardData ? event.clipboardData.files : null;
       if (!files || !files.length) return;
       event.preventDefault();
       uploadAll(files);
-    });
+    }
 
-    return { refresh, upload };
+    const instance = { refresh, upload, handlePaste, destroy };
+
+    function destroy() {
+      // 只有自己还是「当前实例」时才清空，避免旧实例的 destroy 把新实例的接管摘掉。
+      if (activeMedia === instance) activeMedia = null;
+    }
+
+    activeMedia = instance;
+    bindPasteOnce();
+    return instance;
   }
 
   // ------------------------------------------------------------ 图片字段的选图弹窗
