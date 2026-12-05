@@ -32,6 +32,9 @@ def make_env(templates_dir: Path) -> Environment:
 
 
 def _context(content: dict, lang: str, page: str) -> dict:
+    # 函数内导入：sitekit.seo 反向依赖 render.PAGES，模块级导入会成环。
+    from sitekit.seo import jsonld
+
     base = "../" if lang == "en" else ""
     other = "en" if lang == "zh" else "zh"
     other_dir = LANG_DIRS[other]
@@ -45,6 +48,7 @@ def _context(content: dict, lang: str, page: str) -> dict:
         "alt_lang": other,
         # 语言切换链接用相对路径：中文页 → en/<page>，英文页 → ../<page>。
         "alt_url": f"{other_dir}/{page}" if other_dir else f"{base}{page}",
+        "jsonld": jsonld(content, lang),
     }
 
 

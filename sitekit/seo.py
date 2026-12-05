@@ -1,10 +1,53 @@
-"""SEO 产物（Task 8 完整实现）。"""
+"""SEO 产物：sitemap、robots、JSON-LD。"""
 from __future__ import annotations
+
+import json
+
+from sitekit.content import pick
+# PAGES 与渲染层同源，避免 sitemap 与实际产物各写一份页面清单。
+from sitekit.render import PAGES
+
+
+def _urls(content: dict) -> list[str]:
+    base = content["site"]["url"].rstrip("/")
+    return [f"{base}/{p}" for p in PAGES] + [f"{base}/en/{p}" for p in PAGES]
 
 
 def sitemap_xml(content: dict) -> str:
-    return '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"/>\n'
+    entries = "\n".join(f"  <url><loc>{u}</loc></url>" for u in _urls(content))
+    return ('<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+            f"{entries}\n</urlset>\n")
 
 
 def robots_txt(content: dict) -> str:
-    return "User-agent: *\nAllow: /\n"
+    base = content["site"]["url"].rstrip("/")
+    return f"User-agent: *\nAllow: /\nSitemap: {base}/sitemap.xml\n"
+
+
+def jsonld(content: dict, lang: str) -> str:
+    prof = content["profile"]
+    person = {
+        "@type": "Person",
+        "name": pick(prof["name"], lang),
+        "jobTitle": pick(prof["title"], lang),
+        "affiliation": {"@type": "Organization", "name": pick(prof["affiliation"], lang)},
+        "email": prof["email"],
+        "url": content["site"]["url"],
+        "sameAs": [link["url"] for link in prof["links"]],
+        "knowsAbout": [pick(i, lang) for i in content["interests"]],
+    }
+    papers = [{
+        "@type": "ScholarlyArticle",
+        "headline": pick(pub["title"], lang),
+        "author": {"@type": "Person", "name": pub["authors"]},
+        "datePublished": str(pub["year"]) if pub.get("year") else "",
+        "publishedIn": pick(pub["venue"], lang),
+    } for pub in content["publications"]]
+    graph = {"@context": "https://schema.org", "@graph": [person, *papers]}
+    # 内联进 <script type="application/ld+json"> 时必须用 JSON 字符串转义封住
+    # < > &，否则内容里的 "</script>" 会提前闭合脚本块（XSS）。转义后仍是合法 JSON。
+    return (json.dumps(graph, ensure_ascii=False)
+            .replace("<", "\\u003c")
+            .replace(">", "\\u003e")
+            .replace("&", "\\u0026"))

@@ -1,2 +1,3 @@
 User-agent: *
 Allow: /
+Sitemap: https://lijiajin0719.github.io/homepage/sitemap.xml
