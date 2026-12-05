@@ -1,4 +1,5 @@
 from pathlib import Path
+import re
 
 from sitekit.checks import _allowed_literals
 from sitekit.content import CJK_RE, load_content
@@ -47,3 +48,36 @@ def test_html_is_escaped(tmp_path):
     text = (tmp_path / "index.html").read_text(encoding="utf-8")
     assert "<script>alert(1)</script>" not in text
     assert "&lt;script&gt;" in text
+
+
+_TITLE = re.compile(r"<title>(.*?)</title>", re.DOTALL)
+_OG_TITLE = re.compile(r'<meta property="og:title" content="(.*?)">', re.DOTALL)
+
+
+def test_each_page_has_its_own_title_and_matching_og_title(tmp_path):
+    """五个页面的 <title> 必须互不相同（标签页/搜索结果可区分），
+    且 og:title 与 <title> 一致——两者一旦分叉，社交分享卡片会和标签页对不上。
+    """
+    content = load_content(ROOT / "content.json")
+    render_site(tmp_path, content)
+    titles = {}
+    for rel in PAGES:
+        for lang_dir in ("", "en/"):
+            html = (tmp_path / f"{lang_dir}{rel}").read_text(encoding="utf-8")
+            title = _TITLE.search(html).group(1)
+            og_title = _OG_TITLE.search(html).group(1)
+            assert title == og_title, f"{lang_dir}{rel} 的 og:title 与 <title> 分叉"
+            titles[f"{lang_dir}{rel}"] = title
+
+    for prefix in ("", "en/"):
+        group = [v for k, v in titles.items() if k.startswith(prefix)]
+        assert len(set(group)) == len(group), f"{prefix or 'zh'} 页面标题出现重复：{group}"
+
+    # 首页只显示姓名，其余页面是「页面名 · 姓名」。
+    assert titles["index.html"] == "李佳津"
+    assert titles["en/index.html"] == "Jiajin Li"
+    for rel in PAGES:
+        if rel == "index.html":
+            continue
+        assert titles[rel].endswith(" · 李佳津"), titles[rel]
+        assert titles[f"en/{rel}"].endswith(" · Jiajin Li"), titles[f"en/{rel}"]

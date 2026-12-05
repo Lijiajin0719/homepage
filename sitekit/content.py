@@ -21,6 +21,34 @@ BILINGUAL_PATHS = (
     "achievements.conference.extra",
 )
 
+# 存储型 XSS 的数据边界：模板把 URL 直接写进 href，Jinja autoescape 只转义
+# HTML 字符、不防协议型载荷（javascript: / data: / vbscript:），所以在这里
+# 统一把协议白名单卡死。checks.SKIP_PREFIX 放行伪协议是为了不误报「文件不
+# 存在」，那是链接存在性校验的合理豁免，与本处的安全校验互不冲突。
+URL_SCHEME_RE = re.compile(r"^\s*([A-Za-z][A-Za-z0-9+.\-]*)\s*:")
+ALLOWED_URL_SCHEMES = ("http", "https")
+# mailto: 只在个人主页的外链里合法（社交/联系入口），其余字段一律拒绝。
+MAILTO_SCHEME = "mailto"
+
+
+def _check_url(errors: list[str], path: str, value, allow_mailto: bool = False) -> None:
+    """校验单个 URL 字段的协议；空串视为「未填」，合法放行。"""
+    if value is None:
+        return
+    if not isinstance(value, str):
+        errors.append(f"{path} 必须是字符串，实际是 {type(value).__name__}")
+        return
+    if not value.strip():
+        return
+    match = URL_SCHEME_RE.match(value)
+    scheme = match.group(1).lower() if match else ""
+    allowed = ALLOWED_URL_SCHEMES + ((MAILTO_SCHEME,) if allow_mailto else ())
+    if scheme not in allowed:
+        errors.append(
+            f"{path} 协议不合法：{scheme or '（无协议）'}"
+            f"（只允许 {' / '.join(allowed)}）"
+        )
+
 
 def load_content(path: Path) -> dict:
     with open(path, "r", encoding="utf-8") as f:
@@ -67,6 +95,27 @@ def validate(content: dict) -> list[str]:
         if not _is_bilingual(node):
             errors.append(f"{path} 必须是 {{'zh': str, 'en': str}}")
 
+    # URL 字段协议白名单（见 URL_SCHEME_RE 上方的说明）。
+    site = content.get("site")
+    if isinstance(site, dict):
+        _check_url(errors, "site.url", site.get("url"))
+        counter = site.get("counter")
+        if isinstance(counter, dict):
+            _check_url(errors, "site.counter.endpoint", counter.get("endpoint"))
+
+    links = prof.get("links")
+    if isinstance(links, list):
+        for i, link in enumerate(links):
+            if isinstance(link, dict):
+                _check_url(errors, f"profile.links[{i}].url",
+                           link.get("url"), allow_mailto=True)
+
+    opensource = content.get("opensource")
+    if isinstance(opensource, list):
+        for i, repo in enumerate(opensource):
+            if isinstance(repo, dict):
+                _check_url(errors, f"opensource[{i}].url", repo.get("url"))
+
     seen: set[str] = set()
     for i, pub in enumerate(content["publications"]):
         where = f"publications[{i}]"
@@ -77,6 +126,7 @@ def validate(content: dict) -> list[str]:
             errors.append(f"{where}.category 必须是 {PUB_CATEGORIES} 之一")
         if not isinstance(pub.get("year"), int):
             errors.append(f"{where}.year 必须是整数")
+        _check_url(errors, f"{where}.code", pub.get("code"))
         pid = pub.get("id")
         if pid in seen:
             errors.append(f"{where}.id 重复：{pid}")

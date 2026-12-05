@@ -132,6 +132,69 @@ def test_validate_rejects_empty_research_paragraphs():
     assert "research[0]" in errors[0]
 
 
+# ---------- URL 协议白名单（存储型 XSS 的数据边界） ----------
+# 模板把 URL 直接写进 href，autoescape 不防协议型载荷，只能在数据边界拦。
+
+URL_FIELDS = ("site.url", "site.counter.endpoint", "profile.links[0].url",
+              "publications[0].code", "opensource[0].url")
+
+
+def _content_with_url(field: str, value) -> dict:
+    content = json.loads(json.dumps(MIN))
+    if field == "site.url":
+        content["site"]["url"] = value
+    elif field == "site.counter.endpoint":
+        content["site"]["counter"]["endpoint"] = value
+    elif field == "profile.links[0].url":
+        content["profile"]["links"] = [{"id": "x", "label": "X", "url": value}]
+    elif field == "publications[0].code":
+        content["publications"] = [_pub(code=value)]
+    elif field == "opensource[0].url":
+        content["opensource"] = [{"id": "o1", "name": "N", "url": value}]
+    else:  # pragma: no cover - 守卫：字段清单与实现必须同步
+        raise AssertionError(f"未登记的 URL 字段：{field}")
+    return content
+
+
+@pytest.mark.parametrize("field", URL_FIELDS)
+def test_validate_rejects_javascript_url(field):
+    errors = validate(_content_with_url(field, "javascript:alert(1)"))
+    assert len(errors) == 1
+    assert field in errors[0]
+    assert "javascript" in errors[0].lower()
+
+
+@pytest.mark.parametrize("field", URL_FIELDS)
+def test_validate_rejects_data_url(field):
+    errors = validate(_content_with_url(field, "data:text/html,<script>alert(1)</script>"))
+    assert len(errors) == 1
+    assert field in errors[0]
+    assert "data" in errors[0].lower()
+
+
+@pytest.mark.parametrize("field", URL_FIELDS)
+def test_validate_accepts_https_url(field):
+    assert validate(_content_with_url(field, "https://example.com")) == []
+
+
+@pytest.mark.parametrize("field", URL_FIELDS)
+def test_validate_accepts_empty_url(field):
+    assert validate(_content_with_url(field, "")) == []
+
+
+def test_validate_accepts_mailto_in_profile_links():
+    assert validate(_content_with_url("profile.links[0].url", "mailto:a@b.c")) == []
+
+
+@pytest.mark.parametrize("field", [f for f in URL_FIELDS if f != "profile.links[0].url"])
+def test_validate_rejects_mailto_outside_profile_links(field):
+    """mailto: 只在 profile.links[].url 里合法（联系入口），其余字段一律拒绝。"""
+    errors = validate(_content_with_url(field, "mailto:a@b.c"))
+    assert len(errors) == 1
+    assert field in errors[0]
+    assert "mailto" in errors[0].lower()
+
+
 # ---------- missing_translations ----------
 
 def test_missing_translations_reports_empty_side():

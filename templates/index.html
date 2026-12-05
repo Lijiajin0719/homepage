@@ -1,4 +1,6 @@
 {% extends "base.html" %}
+{% block title %}{{ pick(content.profile.name, lang) }}{% endblock %}
+{% block og_title %}{{ pick(content.profile.name, lang) }}{% endblock %}
 {% block content %}
 <div class="home-layout">
   <aside class="profile-sidebar">

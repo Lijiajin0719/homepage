@@ -139,7 +139,9 @@ REQUIRED_UI_KEYS = (
     "pub.filter.all", "pub.filter.published", "pub.filter.conference", "pub.filter.revision",
     "research.title", "research.subtitle", "achieve.title", "achieve.competition",
     "achieve.patent", "achieve.software", "achieve.conference", "achieve.patent.number",
-    "achieve.soft.reg_label", "home.intro.title", "home.research.title", "home.news.title",
+    "achieve.soft.reg_label", "achieve.comp.gold", "achieve.comp.silver",
+    "achieve.soft.count", "cv.download",
+    "home.intro.title", "home.research.title", "home.news.title",
     "about.title", "about.education", "about.research", "about.funding", "about.contact",
 )
 

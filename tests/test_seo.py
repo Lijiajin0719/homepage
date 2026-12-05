@@ -24,16 +24,57 @@ def test_jsonld_person_has_sameas():
     assert any("orcid.org" in u for u in person["sameAs"])
 
 
-def test_jsonld_escapes_script_breakout():
-    """JSON-LD 内联进 <script>，内容里的 </script> 不得原样出现。
+def test_jsonld_article_uses_is_part_of_periodical():
+    """schema.org 的 publishedIn 期望 PublicationIssue/PublicationVolume 对象，
+    传字符串不合规；标准写法是 isPartOf + Periodical。"""
+    import json
+    data = json.loads(jsonld(CONTENT, "en"))
+    article = data["@graph"][1]
+    assert article["@type"] == "ScholarlyArticle"
+    assert "publishedIn" not in article
+    assert article["isPartOf"]["@type"] == "Periodical"
+    assert article["isPartOf"]["name"]
+
+
+# 覆盖全部危险写法：提前闭合脚本块、HTML 注释起始、注释内脚本、
+# 预转义实体、双引号 / 单引号、大小写变体。
+_PAYLOAD = '</script><!--<!--<script>&lt;"dq"\'sq\'</SCRIPT>'
+
+
+def test_jsonld_never_emits_html_metacharacters():
+    """字段无关的不变量：JSON-LD 内联进 <script>，输出里不得出现 < > &。
 
     base.html 用 `| safe` 注入（HTML 实体在 script 块内不会被解码，写成
-    &quot; 反而会破坏 JSON），所以封口必须靠 JSON 字符串转义。
+    &quot; 反而会破坏 JSON），所以封口只能靠 JSON 字符串转义。这里把同一个
+    载荷灌进 JSON-LD 会用到的每一个字段，用一条不变量覆盖全部字段：只要
+    输出字符串里 < > & 的计数都是 0，任何字段都逃不出脚本块；同时 json.loads
+    必须能无损往返，证明转义没有把 JSON 弄坏。
     """
     import json
     content = json.loads(json.dumps(CONTENT))
-    content["profile"]["name"]["zh"] = '</script><script>alert(1)</script>'
+    content["profile"]["name"]["zh"] = _PAYLOAD
+    content["profile"]["title"]["zh"] = _PAYLOAD
+    content["profile"]["affiliation"]["zh"] = _PAYLOAD
+    content["profile"]["links"][0]["url"] = _PAYLOAD
+    content["interests"][0]["zh"] = _PAYLOAD
+    content["publications"][0]["title"]["zh"] = _PAYLOAD
+    content["publications"][0]["venue"]["zh"] = _PAYLOAD
+    content["publications"][0]["authors"] = _PAYLOAD
+
     out = jsonld(content, "zh")
-    assert "</script>" not in out
-    assert "<script>" not in out
-    assert json.loads(out)["@graph"][0]["name"] == '</script><script>alert(1)</script>'
+
+    assert out.count("<") == 0, "JSON-LD 输出里出现了 <，会逃出 script 块"
+    assert out.count(">") == 0, "JSON-LD 输出里出现了 >，会逃出 script 块"
+    assert out.count("&") == 0, "JSON-LD 输出里出现了 &，可能被当成实体解析"
+
+    data = json.loads(out)
+    person = data["@graph"][0]
+    assert person["name"] == _PAYLOAD
+    assert person["jobTitle"] == _PAYLOAD
+    assert person["affiliation"]["name"] == _PAYLOAD
+    assert person["sameAs"][0] == _PAYLOAD
+    assert person["knowsAbout"][0] == _PAYLOAD
+    article = data["@graph"][1]
+    assert article["headline"] == _PAYLOAD
+    assert article["author"]["name"] == _PAYLOAD
+    assert article["isPartOf"]["name"] == _PAYLOAD

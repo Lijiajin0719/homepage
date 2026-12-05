@@ -104,6 +104,22 @@
       "zh": "登记号：",
       "en": "Reg. No.: "
     },
+    "achieve.comp.gold": {
+      "zh": "国赛一等奖",
+      "en": "National First Prize"
+    },
+    "achieve.comp.silver": {
+      "zh": "国赛二等奖",
+      "en": "National Second Prize"
+    },
+    "achieve.soft.count": {
+      "zh": "已登记 {n} 项",
+      "en": "Registered: {n}"
+    },
+    "cv.download": {
+      "zh": "下载 CV",
+      "en": "Download CV"
+    },
     "about.title": {
       "zh": "个人履历",
       "en": "Curriculum Vitae"

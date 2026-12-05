@@ -42,7 +42,9 @@ def jsonld(content: dict, lang: str) -> str:
         "headline": pick(pub["title"], lang),
         "author": {"@type": "Person", "name": pub["authors"]},
         "datePublished": str(pub["year"]) if pub.get("year") else "",
-        "publishedIn": pick(pub["venue"], lang),
+        # schema.org 的 publishedIn 期望 PublicationIssue/PublicationVolume 对象，
+        # 传字符串不合规；isPartOf + Periodical 才是描述「发表于哪个期刊」的标准写法。
+        "isPartOf": {"@type": "Periodical", "name": pick(pub["venue"], lang)},
     } for pub in content["publications"]]
     graph = {"@context": "https://schema.org", "@graph": [person, *papers]}
     # 内联进 <script type="application/ld+json"> 时必须用 JSON 字符串转义封住

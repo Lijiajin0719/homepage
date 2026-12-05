@@ -1,4 +1,6 @@
 {% extends "base.html" %}
+{% block title %}{{ t('pub.title') }} · {{ pick(content.profile.name, lang) }}{% endblock %}
+{% block og_title %}{{ t('pub.title') }} · {{ pick(content.profile.name, lang) }}{% endblock %}
 {% block main_class %} main-content{% endblock %}
 {% block content %}
 <h2 class="section-title">{{ t('pub.title') }}</h2>

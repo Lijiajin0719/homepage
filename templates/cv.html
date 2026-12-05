@@ -1,4 +1,6 @@
 {% extends "base.html" %}
+{% block title %}{{ t('about.title') }} · {{ pick(content.profile.name, lang) }}{% endblock %}
+{% block og_title %}{{ t('about.title') }} · {{ pick(content.profile.name, lang) }}{% endblock %}
 {% block main_class %} main-content{% endblock %}
 {% block content %}
 <h2 class="section-title">{{ t('about.title') }}</h2>
@@ -69,7 +71,7 @@
   <p class="cv-contact">{{ t('about.contact.email_label') }}<a href="mailto:{{ content.profile.email }}">{{ content.profile.email }}</a></p>
   <p class="cv-contact">{{ t('about.contact.phone_label') }}<a href="tel:{{ content.profile.phone }}">{{ content.profile.phone }}</a></p>
   {% if asset_exists('assets/cv.pdf') %}
-  <a class="cv-download" href="{{ base }}assets/cv.pdf" download>{{ t('nav.about') }} (PDF)</a>
+  <a class="cv-download" href="{{ base }}assets/cv.pdf" download>{{ t('cv.download') }}</a>
   {% endif %}
 </section>
 {% endblock %}

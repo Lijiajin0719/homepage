@@ -1,4 +1,6 @@
 {% extends "base.html" %}
+{% block title %}{{ t('achieve.title') }} · {{ pick(content.profile.name, lang) }}{% endblock %}
+{% block og_title %}{{ t('achieve.title') }} · {{ pick(content.profile.name, lang) }}{% endblock %}
 {% block main_class %} main-content{% endblock %}
 {% block content %}
 <h2 class="section-title">{{ t('achieve.title') }}</h2>
@@ -8,6 +10,11 @@
   {% set items = content.achievements.competitions | selectattr('level', 'equalto', level) | list %}
   {% if items %}
   <div class="achievements-grid level-{{ level }}" data-level="{{ level }}">
+    {% if level == 'gold' %}
+    <h4 class="achievement-group-title">{{ t('achieve.comp.gold') }} ×{{ items | length }}</h4>
+    {% elif level == 'silver' %}
+    <h4 class="achievement-group-title">{{ t('achieve.comp.silver') }} ×{{ items | length }}</h4>
+    {% endif %}
     {% for item in items %}
     <div class="achievement-card level-{{ level }}">{{ pick(item.text, lang) }}</div>
     {% endfor %}
@@ -27,6 +34,7 @@
 </section>
 <section class="card">
   <h3>{{ t('achieve.software') }}</h3>
+  <p class="detail-muted">{{ t('achieve.soft.count').replace('{n}', content.achievements.software | length | string) }}</p>
   <div class="achievements-grid">
     {% for item in content.achievements.software %}
     <div class="achievement-card">
