@@ -20,13 +20,13 @@
 <body>
 <nav class="navbar" id="navbar">
   <div class="container">
-    <a href="{{ base }}index.html" class="nav-brand">{{ pick(content.profile.name, lang) }}</a>
+    <a href="index.html" class="nav-brand">{{ t('nav.brand') }}</a>
     <ul class="nav-links" id="nav-links">
-      <li><a href="{{ base }}index.html">{{ t('nav.home') }}</a></li>
-      <li><a href="{{ base }}publications.html">{{ t('nav.publications') }}</a></li>
-      <li><a href="{{ base }}research.html">{{ t('nav.research') }}</a></li>
-      <li><a href="{{ base }}achievements.html">{{ t('nav.achievements') }}</a></li>
-      <li><a href="{{ base }}cv.html">{{ t('nav.about') }}</a></li>
+      <li><a href="index.html">{{ t('nav.home') }}</a></li>
+      <li><a href="publications.html">{{ t('nav.publications') }}</a></li>
+      <li><a href="research.html">{{ t('nav.research') }}</a></li>
+      <li><a href="achievements.html">{{ t('nav.achievements') }}</a></li>
+      <li><a href="cv.html">{{ t('nav.about') }}</a></li>
     </ul>
     <div class="nav-actions">
       <a class="lang-toggle" href="{{ alt_url }}">{{ t('lang.switch') }}</a>

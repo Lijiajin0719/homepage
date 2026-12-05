@@ -16,7 +16,8 @@ PUB_CATEGORIES = ("published", "conference", "review")
 
 BILINGUAL_PATHS = (
     "profile.name", "profile.title", "profile.affiliation", "profile.statement",
-    "profile.basic", "achievements.patent.title", "achievements.patent.inventors",
+    "profile.bio", "profile.basic", "achievements.patent.title",
+    "achievements.patent.inventors",
     "achievements.conference.desc", "achievements.conference.report",
     "achievements.conference.extra",
 )

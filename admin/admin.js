@@ -161,7 +161,7 @@
   ];
 
   // 这些键名（或值长度 > 120）用 <textarea rows=4>。
-  const LONG_KEYS = new Set(['bibtex', 'statement']);
+  const LONG_KEYS = new Set(['bibtex', 'statement', 'bio']);
 
   // 字段名是这两个，或值以 assets/images/ 开头 → 挂 datalist#media-paths 并给「选图」按钮。
   const IMAGE_KEYS = new Set(['avatar', 'image']);

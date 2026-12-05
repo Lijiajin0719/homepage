@@ -29,6 +29,27 @@ SKIP_PREFIX = (
 # 模板里的 t('key') / t("key") 调用
 UI_KEY_CALL = re.compile(r"""\bt\(\s*(['"])([^'"]+)\1""")
 
+# 顶部导航块。导航链接必须在**本语言目录内**：英文页的 `../index.html`
+# 会跳到中文站，用户切到英文后点任意导航又回到中文（曾经就是这样）。
+NAVBAR = re.compile(
+    r"""<nav\b[^>]*\bclass\s*=\s*["']navbar["'][^>]*>(.*?)</nav>""",
+    re.DOTALL | re.IGNORECASE,
+)
+# 语言切换按钮是唯一允许跨语言目录的导航链接，先把整个 <a> 剥掉再检查。
+LANG_TOGGLE = re.compile(r"<a\b[^>]*lang-toggle[^>]*>.*?</a>", re.DOTALL | re.IGNORECASE)
+HREF = re.compile(
+    r"""href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))""",
+    re.IGNORECASE,
+)
+
+
+def _navbar_hrefs(html: str) -> list[str]:
+    block = NAVBAR.search(HTML_COMMENT.sub("", html))
+    if not block:
+        return []
+    body = LANG_TOGGLE.sub("", block.group(1))
+    return [next((g for g in groups if g), "").strip() for groups in HREF.findall(body)]
+
 
 @dataclass
 class CheckReport:
@@ -114,6 +135,14 @@ def check_site(root: Path, content: dict) -> CheckReport:
                 target = _resolve_ref(root, page, ref)
                 if target is not None and not target.exists():
                     report.errors.append(f"{rel} 引用了不存在的本地文件：{ref}")
+
+            # 导航链接不得跨语言目录（否则英文页点导航会回到中文）。
+            for ref in _navbar_hrefs(html):
+                if ref.lower().startswith(SKIP_PREFIX):
+                    continue
+                target = _resolve_ref(root, page, ref)
+                if target is not None and target.parent != page.parent:
+                    report.errors.append(f"{rel} 的导航链接离开了本语言目录：{ref}")
 
     for item in content.get("research", []):
         image = item.get("image")

@@ -24,7 +24,7 @@
   </aside>
   <div class="content-cards">
     <section class="card"><h2>{{ t('home.intro.title') }}</h2>
-      <p class="content-card-text">{{ pick(content.profile.statement, lang) }}</p></section>
+      <p class="content-card-text">{{ pick(content.profile.bio, lang) }}</p></section>
     <section class="card"><h2>{{ t('home.research.title') }}</h2>
       <div class="tag-row">{% for tag in content.interests %}<span class="badge badge-blue">{{ pick(tag, lang) }}</span>{% endfor %}</div></section>
     <section class="card"><h2>{{ t('home.news.title') }}</h2>

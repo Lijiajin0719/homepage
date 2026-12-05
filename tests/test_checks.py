@@ -172,3 +172,27 @@ def test_root_relative_ref_resolves_against_site_root(built_site):
     report = check_site(tmp_path, content)
     assert not any("style.css" in e for e in report.errors)
     assert any("/css/nope.css" in e for e in report.errors)
+
+
+def test_nav_link_leaving_language_dir_is_error(built_site):
+    """英文页的导航链接指到 ../ 就是跳回中文站：英文用户点任意导航都会变中文。"""
+    tmp_path, content = built_site
+    page = tmp_path / "en" / "index.html"
+    html = page.read_text(encoding="utf-8")
+    assert '<li><a href="publications.html">' in html
+    page.write_text(
+        html.replace('<li><a href="publications.html">',
+                     '<li><a href="../publications.html">'),
+        encoding="utf-8")
+    report = check_site(tmp_path, content)
+    assert any("离开了本语言目录" in e for e in report.errors)
+
+
+def test_lang_toggle_may_leave_language_dir(built_site):
+    """语言切换按钮是唯一允许跨语言目录的导航链接，不得被上面的守卫误报。"""
+    tmp_path, content = built_site
+    page = tmp_path / "en" / "index.html"
+    assert 'class="lang-toggle" href="../index.html"' in page.read_text(encoding="utf-8")
+    report = check_site(tmp_path, content)
+    assert not any("lang-toggle" in e for e in report.errors)
+    assert not any("离开了本语言目录" in e for e in report.errors)
