@@ -220,6 +220,23 @@
     var nav = document.querySelector('.project-nav');
     if (!nav || !('IntersectionObserver' in window)) return;
     var links = Array.prototype.slice.call(nav.querySelectorAll('a'));
+
+    // 吸顶时收拢：只在该宽度下确实是 sticky 才启用（窄屏 CSS 会把它放平）。
+    if (window.getComputedStyle(nav).position === 'sticky') {
+      var stuckTop = parseFloat(window.getComputedStyle(nav).top) || 0;
+      var ticking = false;
+      var updateStuck = function () {
+        ticking = false;
+        nav.classList.toggle('stuck', nav.getBoundingClientRect().top <= stuckTop + 1);
+      };
+      window.addEventListener('scroll', function () {
+        if (ticking) return;
+        ticking = true;
+        window.requestAnimationFrame(updateStuck);
+      }, { passive: true });
+      updateStuck();
+    }
+
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (entry) {
         if (!entry.isIntersecting) return;

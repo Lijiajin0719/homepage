@@ -20,8 +20,14 @@
 
     <div class="profile-links">
       {% for link in content.profile.links %}
-      <a href="{{ link.url }}" target="_blank" rel="noopener" class="profile-link">{{ link.label }}</a>
+      <a href="{{ link.url }}" target="_blank" rel="noopener" class="profile-link">{{ link_icon(link.icon) }}<span>{{ link.label }}</span></a>
       {% endfor %}
+    </div>
+
+    <div class="sidebar-contact">
+      <h2>{{ t('about.contact') }}</h2>
+      <p><a href="mailto:{{ content.profile.email }}">{{ content.profile.email }}</a><br>{{ content.profile.phone }}</p>
+      <p class="detail-muted">{{ pick(content.profile.basic, lang) }}</p>
     </div>
   </aside>
 
@@ -41,15 +47,6 @@
     </section>
 
     <section class="card reveal" style="--i: 3">
-      <h2>{{ t('home.news.title') }}</h2>
-      <ul class="news-list">
-        {% for item in content.news %}
-        <li>{{ pick(item.text, lang) }}</li>
-        {% endfor %}
-      </ul>
-    </section>
-
-    <section class="card reveal" style="--i: 4">
       <h2>{{ t('about.education') }}</h2>
       <div class="timeline">
         {% for edu in content.education %}
@@ -63,13 +60,13 @@
       </div>
     </section>
 
-    <section class="card reveal" style="--i: 5">
-      <h2>{{ t('about.contact') }}</h2>
-      <p>
-        <a href="mailto:{{ content.profile.email }}">{{ content.profile.email }}</a><br>
-        {{ content.profile.phone }}
-      </p>
-      <p class="detail-muted">{{ pick(content.profile.basic, lang) }}</p>
+    <section class="card reveal" style="--i: 4">
+      <h2>{{ t('home.news.title') }}</h2>
+      <ul class="news-list">
+        {% for item in content.news %}
+        <li>{{ pick(item.text, lang) }}</li>
+        {% endfor %}
+      </ul>
     </section>
   </div>
 </div>

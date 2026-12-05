@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+{% from "_icons.html" import link_icon with context %}
 <html lang="{{ lang }}">
 <head>
   <meta charset="UTF-8">
@@ -50,7 +51,6 @@
       <li><a href="publications.html">{{ t('nav.publications') }}</a></li>
       <li><a href="research.html">{{ t('nav.research') }}</a></li>
       <li><a href="achievements.html">{{ t('nav.achievements') }}</a></li>
-      <li><a href="cv.html">{{ t('nav.about') }}</a></li>
     </ul>
     <div class="nav-actions">
       <button type="button" class="icon-btn" id="theme-toggle"
@@ -88,7 +88,7 @@
     <p>{{ t('footer.text') }}</p>
     <div class="footer-links">
       {% for link in content.profile.links %}
-      <a href="{{ link.url }}" target="_blank" rel="noopener">{{ link.label }}</a>
+      <a href="{{ link.url }}" target="_blank" rel="noopener">{{ link_icon(link.icon) }}<span>{{ link.label }}</span></a>
       {% endfor %}
     </div>
     {% if site.counter.show_total and site.counter.endpoint %}

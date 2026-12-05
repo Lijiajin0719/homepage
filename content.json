@@ -231,6 +231,10 @@
     "stat.awards": {
       "zh": "国赛获奖",
       "en": "National Awards"
+    },
+    "pub.view": {
+      "zh": "查看论文",
+      "en": "View paper"
     }
   },
   "profile": {
@@ -447,6 +451,7 @@
         "zh": "Laser & Photonics Reviews, 2025, e01895",
         "en": "Laser & Photonics Reviews, 2025, e01895"
       },
+      "link": "https://onlinelibrary.wiley.com/doi/10.1002/lpor.202501895",
       "doi": "",
       "pdf": "",
       "code": "",
@@ -489,6 +494,7 @@
         "zh": "Advanced Intelligent Systems, 2026, e202501452",
         "en": "Advanced Intelligent Systems, 2026, e202501452"
       },
+      "link": "https://advanced.onlinelibrary.wiley.com/doi/10.1002/aisy.202501452",
       "doi": "",
       "pdf": "",
       "code": "",
@@ -531,6 +537,7 @@
         "zh": "Measurement, 2026, 277: 121562",
         "en": "Measurement, 2026, 277: 121562"
       },
+      "link": "https://www.sciencedirect.com/science/article/abs/pii/S0263224126012716",
       "doi": "",
       "pdf": "",
       "code": "",
@@ -573,6 +580,7 @@
         "zh": "2024 IEEE UFFC-JS, 2024, pp. 1-4",
         "en": "2024 IEEE UFFC-JS, 2024, pp. 1-4"
       },
+      "link": "https://ieeexplore.ieee.org/document/10793723",
       "doi": "",
       "pdf": "",
       "code": "",
@@ -608,6 +616,7 @@
         "zh": "2025 IEEE International Ultrasonics Symposium (IUS), 2025",
         "en": "2025 IEEE International Ultrasonics Symposium (IUS), 2025"
       },
+      "link": "https://ieeexplore.ieee.org/document/11201630",
       "doi": "",
       "pdf": "",
       "code": "",
@@ -650,6 +659,7 @@
         "zh": "2025 IEEE International Ultrasonics Symposium (IUS), 2025",
         "en": "2025 IEEE International Ultrasonics Symposium (IUS), 2025"
       },
+      "link": "https://ieeexplore.ieee.org/document/11201733",
       "doi": "",
       "pdf": "",
       "code": "",
@@ -678,6 +688,7 @@
         "zh": "IEEE Journal of Biomedical and Health Informatics, Major Revision",
         "en": "IEEE Journal of Biomedical and Health Informatics, Major Revision"
       },
+      "link": "",
       "doi": "",
       "pdf": "",
       "code": "",

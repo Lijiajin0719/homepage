@@ -375,10 +375,11 @@ def create_app(root: Path) -> Flask:
         remote = _remote_url()
         if not remote:
             return jsonify({"status": "error", "message": "没有配置 origin 远程仓库"}), 400
-        # ② 远程地址内嵌凭据
+        # ② 远程地址内嵌凭据：只提示，不拦。用户明确要求「发布必须成功，除非
+        #    网络不通」；凭据本来就存在 .git/config 里，git 会正常用它认证。
+        warnings: list[str] = []
         if CREDENTIAL_RE.match(remote):
-            return jsonify({"status": "error",
-                            "message": "远程地址内嵌了凭据，请改用 SSH 或凭据管理器后再发布"}), 400
+            warnings.append("远程地址内嵌了凭据，能用但不推荐；建议改用 SSH 或凭据管理器")
         # ③ Ruling 38：任何 git 动作之前先构建 + 校验，否则会把过期的 HTML 推上线。
         content = _read()
         render_site(root, content)
@@ -425,7 +426,7 @@ def create_app(root: Path) -> Flask:
             if has_upstream:
                 _, ahead, _ = run_git("rev-list", "--count", f"origin/{branch}..HEAD")
             if ahead.strip() == "0":
-                return jsonify({"status": "ok", "steps": steps,
+                return jsonify({"status": "ok", "steps": steps, "warnings": warnings,
                                 "message": "没有需要发布的改动"})
             steps.append({"step": "commit", "code": 0,
                           "stdout": "工作区干净，跳过提交", "stderr": ""})
@@ -452,7 +453,7 @@ def create_app(root: Path) -> Flask:
             return jsonify({"status": "error", "steps": steps,
                             "message": "推送被拒绝，请查看步骤日志"}), 500
 
-        return jsonify({"status": "ok", "steps": steps,
+        return jsonify({"status": "ok", "steps": steps, "warnings": warnings,
                         "message": "已发布，GitHub Pages 约需 1–2 分钟生效"})
 
     # ---------- 静态 ----------

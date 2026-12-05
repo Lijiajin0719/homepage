@@ -23,7 +23,7 @@
 <div class="pub-list" id="pub-list">
   {% for pub in content.publications %}
   <article class="pub-card reveal{% if pub.category == 'review' %} review{% endif %}" style="--i: {{ loop.index0 }}" data-category="{{ pub.category }}">
-    <div class="pub-title">{{ pick(pub.title, lang) }}</div>
+    <div class="pub-title">{% if pub.link %}<a href="{{ pub.link }}" target="_blank" rel="noopener">{{ pick(pub.title, lang) }}</a>{% else %}{{ pick(pub.title, lang) }}{% endif %}</div>
     <div class="pub-authors">{{ pub.authors }}</div>
     <div class="pub-journal">{{ pick(pub.venue, lang) }}</div>
     <div class="pub-tags">
@@ -31,6 +31,9 @@
       <span class="badge badge-{{ b.tone }}">{{ pick(b.text, lang) }}</span>
       {% endfor %}
     </div>
+    {% if pub.link %}
+    <div class="pub-links"><a href="{{ pub.link }}" target="_blank" rel="noopener">{{ t('pub.view') }}<span aria-hidden="true">↗</span></a></div>
+    {% endif %}
   </article>
   {% endfor %}
 </div>

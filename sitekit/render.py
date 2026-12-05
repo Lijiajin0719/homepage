@@ -7,7 +7,7 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from sitekit.content import pick, ui
 
-PAGES = ("index.html", "publications.html", "research.html", "achievements.html", "cv.html")
+PAGES = ("index.html", "publications.html", "research.html", "achievements.html")
 LANG_DIRS = {"zh": "", "en": "en"}
 
 # 仓库自带模板目录：render_site() 的 root 只决定「写到哪里」，

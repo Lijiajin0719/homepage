@@ -51,7 +51,7 @@
     const fresh = kv('构建状态', 'pub-fresh');
     const credNotice = el('div', 'notice notice-warn');
     credNotice.id = 'pub-cred';
-    credNotice.textContent = '远程地址内嵌了凭据，发布会被拒绝；请改用 SSH 或凭据管理器。';
+    credNotice.textContent = '远程地址内嵌了凭据：可以发布，但不推荐；建议改用 SSH 或凭据管理器。';
     credNotice.hidden = true;
     statusBox.append(remote.row, files.row, fresh.row, credNotice);
 

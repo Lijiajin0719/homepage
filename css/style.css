@@ -586,3 +586,85 @@ main:focus { outline: none; }
   .card, .pub-card, .achieve-card { border-color: var(--border); box-shadow: none; break-inside: avoid; }
   a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 0.8em; color: #555; }
 }
+
+/* =========================================================
+   12. 内容与版式调整（用户反馈）
+   ========================================================= */
+
+/* 12.1 学术/社交链接的图标 */
+.link-icon { width: 16px; height: 16px; flex: none; display: block; }
+.profile-link,
+.footer-links a { display: inline-flex; align-items: center; gap: var(--space-2); }
+
+/* 12.2 联系方式并入左侧信息栏 */
+.sidebar-contact {
+  margin-top: var(--space-5);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+  text-align: left;
+}
+.sidebar-contact h2 {
+  display: block;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  margin-bottom: var(--space-2);
+}
+.sidebar-contact h2::before { display: none; }
+.sidebar-contact p { margin-bottom: var(--space-2); font-size: var(--fs-sm); }
+.sidebar-contact p:last-child { margin-bottom: 0; }
+.sidebar-contact a { word-break: break-all; }
+
+/* 12.3 论文标题可点击 + 「查看论文」入口 */
+.pub-title a { color: inherit; text-decoration: none; }
+.pub-title a:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.pub-links { align-items: center; }
+.pub-links a { display: inline-flex; align-items: center; gap: var(--space-1); }
+
+/* 12.4 研究页：吸顶导航改成一枚悬浮药丸，不再是一条整幅底色；
+   吸住时轻微上浮并加阴影，视觉上「收拢到左侧」。 */
+.project-nav {
+  width: fit-content;
+  max-width: 100%;
+  padding: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  /* 深色主题的 --panel 本身是半透明，再与 transparent 混合会几乎隐形，
+     所以底色用不透明的 --bg。 */
+  background: var(--bg);
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
+  backdrop-filter: blur(10px) saturate(140%);
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow 0.25s var(--ease-out), border-color 0.25s var(--ease-out),
+              translate 0.25s var(--ease-out);
+}
+.project-nav.stuck {
+  translate: 0 -2px;
+  box-shadow: var(--shadow-md);
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
+}
+
+/* 12.5 研究分区之间留出明显间隔 */
+section[id^="sec-"] + section[id^="sec-"] { margin-top: var(--space-8); }
+
+/* 12.6 成果页：科研基金整行铺开，条目排成网格而不是竖列 */
+.achieve-card--wide { grid-column: 1 / -1; }
+.funding-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--space-3);
+}
+.funding-item {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--panel-2);
+  font-size: var(--fs-sm);
+}
+
+/* 12.7 单列时侧栏不能吸顶——它自己的 position: sticky 定义在 9 段之后，
+   必须在这里用更靠后的同权重规则压住，否则滚动后卡片会钻到侧栏下面。 */
+@media (max-width: 1023px) {
+  .profile-sidebar { position: static; }
+}

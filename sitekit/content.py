@@ -170,6 +170,7 @@ def validate(content: dict) -> list[str]:
         if not isinstance(pub.get("year"), int):
             errors.append(f"{where}.year 必须是整数")
         _check_url(errors, f"{where}.code", pub.get("code"))
+        _check_url(errors, f"{where}.link", pub.get("link"))
         _check_relpath(errors, f"{where}.pdf", pub.get("pdf"))
         pid = pub.get("id")
         if pid in seen:

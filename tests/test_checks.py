@@ -24,6 +24,10 @@ def built_site(tmp_path):
         shutil.copytree(ROOT / name, tmp_path / name)
     images = [content["profile"].get("avatar")]
     images += [item.get("image") for item in content.get("research", [])]
+    # 社交链接的图标由 templates/_icons.html 按 link.icon 渲染成 <img>
+    images += ["assets/images/orcid.logo.icon.svg",
+               "assets/images/wos-favicon.ico",
+               "assets/images/scopus-favicon.ico"]
     for rel in images:
         if not rel:
             continue
@@ -94,12 +98,12 @@ def test_lang_switch_literal_is_allowed_on_english_page(built_site):
 
 
 def test_missing_english_page_is_error(built_site):
-    """PAGES 的每一页都必须存在于每个语言目录下，缺 en/cv.html 必须是 error。"""
+    """PAGES 的每一页都必须存在于每个语言目录下，缺 en/research.html 必须是 error。"""
     tmp_path, content = built_site
-    (tmp_path / "en" / "cv.html").unlink()
+    (tmp_path / "en" / "research.html").unlink()
     report = check_site(tmp_path, content)
-    assert "缺少构建产物：en/cv.html" in report.errors
-    assert "缺少构建产物：cv.html" not in report.errors
+    assert "缺少构建产物：en/research.html" in report.errors
+    assert "缺少构建产物：research.html" not in report.errors
 
 
 def test_page_missing_from_products_is_error(built_site):

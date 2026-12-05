@@ -47,12 +47,15 @@ def test_status_flags_embedded_credentials(repo):
     assert data["remote_has_credentials"] is True
 
 
-def test_publish_refuses_embedded_credentials(repo):
+def test_publish_does_not_block_embedded_credentials(repo):
+    """内嵌凭据只提示、不拦截：发布必须能走完，除非网络或校验失败。"""
     root, client = repo
     _git(root, "remote", "add", "origin", "https://user:token@github.com/a/b.git")
     resp = client.post("/api/publish", headers={"X-Admin-Token": "tok", **ORIGIN})
-    assert resp.status_code == 400
-    assert "凭据" in resp.get_json()["message"]
+    data = resp.get_json()
+    # 沙箱缺头像等资源，构建校验会挡下；关键是它已经越过凭据闸门进入了构建。
+    assert "凭据" not in (data.get("message") or "")
+    assert data.get("errors") or data.get("steps") or data.get("status") == "ok"
 
 
 def test_publish_without_remote_reports_missing_origin(repo):
