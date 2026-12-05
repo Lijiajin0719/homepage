@@ -4,7 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from sitekit.content import load_content, validate, pick, ui, missing_translations
+from sitekit.content import (load_content, validate, pick, ui, missing_translations,
+                             _check_relpath)
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CONTENT_JSON = REPO_ROOT / "content.json"
@@ -193,6 +194,69 @@ def test_validate_rejects_mailto_outside_profile_links(field):
     assert len(errors) == 1
     assert field in errors[0]
     assert "mailto" in errors[0].lower()
+
+
+# ---------- publications[].pdf 的相对路径校验 ----------
+# 阶段三模板是 `<a href="{{ base }}{{ pub.pdf }}">`，中文页 base 为空串，
+# 所以 `javascript:alert(1)` 就是可点击的存储型 XSS。
+# _check_url 是协议白名单（默认拒绝），会把合法的 `assets/papers/a.pdf` 判成
+# 「协议不合法：（无协议）」，所以相对路径必须用默认放行的 _check_relpath，
+# 并由它自己把「像协议 / 绝对地址的东西」全部显式拒掉。
+
+PDF_REJECT = (
+    "javascript:alert(1)",
+    "data:text/html;base64,PHNjcmlwdD4=",
+    "vbscript:msgbox(1)",
+    "java\tscript:alert(1)",      # 制表符混淆：浏览器剔除 \x00-\x20 后还原成 javascript:
+    "//evil.com/x.pdf",
+    "/abs/x.pdf",
+    r"\\evil.com\x.pdf",
+    r"C:\Windows\x.pdf",
+)
+
+PDF_ACCEPT = ("assets/papers/a.pdf", "papers/a.pdf", "", None)
+
+
+@pytest.mark.parametrize("value", PDF_REJECT)
+def test_check_relpath_rejects_dangerous_value(value):
+    errors: list[str] = []
+    _check_relpath(errors, "publications[0].pdf", value)
+    assert len(errors) == 1
+    assert "publications[0].pdf" in errors[0]
+
+
+@pytest.mark.parametrize("value", PDF_ACCEPT)
+def test_check_relpath_accepts_relative_or_empty(value):
+    errors: list[str] = []
+    _check_relpath(errors, "publications[0].pdf", value)
+    assert errors == []
+
+
+def test_check_relpath_rejects_non_string():
+    errors: list[str] = []
+    _check_relpath(errors, "publications[0].pdf", 123)
+    assert len(errors) == 1
+    assert "publications[0].pdf" in errors[0]
+    assert "int" in errors[0]
+
+
+@pytest.mark.parametrize("value", PDF_REJECT)
+def test_validate_rejects_dangerous_pdf(value):
+    errors = validate({**MIN, "publications": [_pub(pdf=value)]})
+    assert len(errors) == 1
+    assert "publications[0].pdf" in errors[0]
+
+
+@pytest.mark.parametrize("value", PDF_ACCEPT)
+def test_validate_accepts_relative_or_empty_pdf(value):
+    assert validate({**MIN, "publications": [_pub(pdf=value)]}) == []
+
+
+def test_validate_rejects_javascript_pdf():
+    """简报点名的回归：`publications[0].pdf = javascript:alert(1)` 必须被 validate() 拦下。"""
+    errors = validate({**MIN, "publications": [_pub(pdf="javascript:alert(1)")]})
+    assert errors, "publications[0].pdf 的 javascript: 载荷没有被任何校验拦住"
+    assert any("publications[0].pdf" in e for e in errors)
 
 
 # ---------- missing_translations ----------

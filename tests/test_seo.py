@@ -1,5 +1,5 @@
 from pathlib import Path
-from sitekit.content import load_content
+from sitekit.content import load_content, pick
 from sitekit.seo import sitemap_xml, robots_txt, jsonld
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -34,6 +34,42 @@ def test_jsonld_article_uses_is_part_of_periodical():
     assert "publishedIn" not in article
     assert article["isPartOf"]["@type"] == "Periodical"
     assert article["isPartOf"]["name"]
+
+
+def _content_with_venue(index: int, venue: dict) -> dict:
+    import json
+    content = json.loads(json.dumps(CONTENT))
+    content["publications"][index]["venue"] = venue
+    return content
+
+
+def test_jsonld_omits_is_part_of_when_venue_empty():
+    """venue 的 zh/en 均为空时不得输出 {"@type": "Periodical", "name": ""} 空对象。"""
+    import json
+    content = _content_with_venue(0, {"zh": "", "en": ""})
+    for lang in ("zh", "en"):
+        data = json.loads(jsonld(content, lang))
+        article = data["@graph"][1]          # @graph = [person, *papers]
+        assert article["@type"] == "ScholarlyArticle"
+        assert "isPartOf" not in article
+        # 其余字段不受影响
+        assert article["headline"]
+        assert article["author"]["@type"] == "Person"
+        # 只影响空 venue 的那一篇
+        assert "isPartOf" in data["@graph"][2]
+
+
+def test_jsonld_keeps_is_part_of_when_venue_present():
+    """venue 非空时仍输出 isPartOf，且 name 等于 pick(venue, lang)。"""
+    import json
+    venue = {"zh": "激光与光子学评论", "en": "Laser & Photonics Reviews"}
+    content = _content_with_venue(0, venue)
+    for lang in ("zh", "en"):
+        data = json.loads(jsonld(content, lang))
+        article = data["@graph"][1]
+        assert "isPartOf" in article
+        assert article["isPartOf"]["@type"] == "Periodical"
+        assert article["isPartOf"]["name"] == pick(venue, lang)
 
 
 # 覆盖全部危险写法：提前闭合脚本块、HTML 注释起始、注释内脚本、

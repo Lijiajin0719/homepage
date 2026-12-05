@@ -37,15 +37,22 @@ def jsonld(content: dict, lang: str) -> str:
         "sameAs": [link["url"] for link in prof["links"]],
         "knowsAbout": [pick(i, lang) for i in content["interests"]],
     }
-    papers = [{
-        "@type": "ScholarlyArticle",
-        "headline": pick(pub["title"], lang),
-        "author": {"@type": "Person", "name": pub["authors"]},
-        "datePublished": str(pub["year"]) if pub.get("year") else "",
+    papers = []
+    for pub in content["publications"]:
+        article = {
+            "@type": "ScholarlyArticle",
+            "headline": pick(pub["title"], lang),
+            "author": {"@type": "Person", "name": pub["authors"]},
+            "datePublished": str(pub["year"]) if pub.get("year") else "",
+        }
         # schema.org 的 publishedIn 期望 PublicationIssue/PublicationVolume 对象，
         # 传字符串不合规；isPartOf + Periodical 才是描述「发表于哪个期刊」的标准写法。
-        "isPartOf": {"@type": "Periodical", "name": pick(pub["venue"], lang)},
-    } for pub in content["publications"]]
+        # venue 为空时输出 {"@type": "Periodical", "name": ""} 是无意义空对象，
+        # 所以只在有值时才加 isPartOf。
+        venue = pick(pub["venue"], lang)
+        if venue:
+            article["isPartOf"] = {"@type": "Periodical", "name": venue}
+        papers.append(article)
     graph = {"@context": "https://schema.org", "@graph": [person, *papers]}
     # 内联进 <script type="application/ld+json"> 时必须用 JSON 字符串转义封住
     # < > &，否则内容里的 "</script>" 会提前闭合脚本块（XSS）。转义后仍是合法 JSON。

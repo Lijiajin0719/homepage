@@ -50,6 +50,40 @@ def _check_url(errors: list[str], path: str, value, allow_mailto: bool = False) 
         )
 
 
+# 相对路径字段（publications[].pdf）的专用校验：模板写成
+# `<a href="{{ base }}{{ pub.pdf }}">`，中文页 base 为空串，因此这里必须把
+# 「能被浏览器还原成协议或绝对地址」的写法全部显式拒掉。
+# 注意不能复用 _check_url：它是协议白名单（默认拒绝），会把合法的
+# `assets/papers/x.pdf` 判成「协议不合法：（无协议）」。
+RELPATH_STRIP_RE = re.compile(r"[\x00-\x20]")
+RELPATH_SCHEME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9+.\-]*:")
+
+
+def _check_relpath(errors: list[str], path: str, value) -> None:
+    """校验相对路径字段；None / 空串视为「未填」，合法放行。
+
+    与 _check_url 的语义相反：这里默认放行，所以安全完全取决于下面两条
+    显式拒绝规则是否覆盖了浏览器实际会接受的全部「非相对」写法。
+    """
+    if value is None:
+        return
+    if not isinstance(value, str):
+        errors.append(f"{path} 必须是字符串，实际是 {type(value).__name__}")
+        return
+    if not value.strip():
+        return
+    # 浏览器解析 URL 前会先剔除 \x00-\x20（控制字符与空白），
+    # 不先剔除的话 `java\tscript:alert(1)` 会被还原成 `javascript:alert(1)`。
+    cleaned = RELPATH_STRIP_RE.sub("", value)
+    if cleaned.startswith(("/", "\\")):
+        # 同时覆盖 //evil.com、/\x、\\evil.com；根相对路径在 GitHub Pages 的
+        # /homepage/ 子路径部署下必然坏链，所以一并拒绝。
+        errors.append(f"{path} 必须是相对路径，不能以 / 或 \\ 开头：{value!r}")
+        return
+    if RELPATH_SCHEME_RE.match(cleaned):
+        errors.append(f"{path} 必须是相对路径，不能带协议或盘符：{value!r}")
+
+
 def load_content(path: Path) -> dict:
     with open(path, "r", encoding="utf-8") as f:
         return json.load(f)
@@ -127,6 +161,7 @@ def validate(content: dict) -> list[str]:
         if not isinstance(pub.get("year"), int):
             errors.append(f"{where}.year 必须是整数")
         _check_url(errors, f"{where}.code", pub.get("code"))
+        _check_relpath(errors, f"{where}.pdf", pub.get("pdf"))
         pid = pub.get("id")
         if pid in seen:
             errors.append(f"{where}.id 重复：{pid}")
