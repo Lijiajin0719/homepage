@@ -1,3 +1,8 @@
 .superpowers/
 docs/superpowers/
 tunnel_serveo.py
+__pycache__/
+.backups/
+.admin-token
+.build-stamp
+content.v1.json
