@@ -543,7 +543,7 @@ section[id^="sec-"] { scroll-margin-top: var(--space-8); }
 /* 跳链：平时移到视口上方，键盘聚焦时落回左上角，浮在吸顶导航（z-index 50）之上。
    这里必须用 :focus 而不是 :focus-visible——按 Tab 跳转的那一刻它就得出现。 */
 .skip-link {
-  position: absolute; left: var(--space-4); top: -100px; z-index: 100;
+  position: fixed; left: var(--space-4); top: -100px; z-index: 100;
   padding: var(--space-2) var(--space-4); border-radius: var(--radius-sm);
   background: var(--accent); color: var(--bg); font-weight: 600;
 }
@@ -558,8 +558,8 @@ main:focus { outline: none; }
    一起套上浅色边框（见 task-8-addendum 第 1 节）。 */
 @media (prefers-contrast: more) {
   :root:not([data-theme="dark"]),
-  [data-theme="light"] { --border: #9aa4ae; --muted: #3d4650; }
-  [data-theme="dark"] { --border: #4a5560; --muted: #b6c0ca; }
+  [data-theme="light"] { --border: #7c858f; --muted: #3d4650; }
+  [data-theme="dark"] { --border: #5f6873; --muted: #b6c0ca; }
 }
 
 /* 打印：隐藏导航与控制件，白底黑字，卡片描边不投影、避免跨页断开，
