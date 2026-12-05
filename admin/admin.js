@@ -236,11 +236,24 @@
     return path.replace(/(^|\.)\d+(?=\.|$)/g, '[]');
   }
 
+  /**
+   * 从映射表里取**自有**键的值。
+   *
+   * 裸下标读（`LABELS[key]`）会命中 Object.prototype 上继承来的 constructor /
+   * toString / valueOf 之类，content.json 一旦出现这类键名，标签就会被渲染成
+   * 函数源码字符串。enumOptionsFor() 一直是这个写法，这里统一。
+   */
+  function ownValue(map, key) {
+    return Object.prototype.hasOwnProperty.call(map, key) ? map[key] : undefined;
+  }
+
   function labelFor(path, key) {
-    if (LABELS[path]) return LABELS[path];
-    const pattern = normalize(path);
-    if (LABELS[pattern]) return LABELS[pattern];
-    if (LABELS[key]) return LABELS[key];
+    const exact = ownValue(LABELS, path);
+    if (exact) return exact;
+    const pattern = ownValue(LABELS, normalize(path));
+    if (pattern) return pattern;
+    const byKey = ownValue(LABELS, key);
+    if (byKey) return byKey;
     return key; // 映射缺失时回退原始键名，不静默隐藏字段
   }
 
@@ -362,7 +375,9 @@
   }
 
   function newItemFor(path) {
-    const tpl = NEW_ITEM[path] || NEW_ITEM[lastSegment(path)];
+    // 裸下标读 `NEW_ITEM[path]` 会取到 Object.prototype 上的 constructor，
+    // 「新增」就会把 Object 构造函数塞进数组。必须走 hasOwnProperty。
+    const tpl = ownValue(NEW_ITEM, path) || ownValue(NEW_ITEM, lastSegment(path));
     if (tpl) return tpl();
     const list = getPath(path);
     if (Array.isArray(list) && list.length) {
@@ -396,9 +411,21 @@
    * 旧实现是 `'/' + text.replace(/^\/+/, '')`：用户输入的任何相对路径都会被加载
    * （`/` 前缀让 javascript: / data: 不可达，所以不是 XSS，但仍是「任意同源路径探测」）。
    * 这里把白名单收死，并且拒绝 .. 段，免得预览去拉 assets/images/ 之外的文件。
+   *
+   * 补两处加固：
+   *  - typeof 守卫：非字符串以前会直接抛 TypeError（现有调用方 syncPreview 传的是
+   *    `input.value.trim()`，恒为字符串，所以这一行不改变现有行为，纯加固）。
+   *  - 整类拒掉含 `%` 的路径：`text.split('/')` 永远产不出字面 `..` 段，但 WHATWG URL
+   *    解析器把 `%2e%2e` 当成 double-dot 段，于是 `assets/images/%2e%2e/secret.png`
+   *    的 `preview.src` 实际解析到 `/secret.png`（复审实测）。单次 decodeURIComponent
+   *    也挡不住 `%252e%252e`（解一次得到 `%2e%2e`，浏览器仍按 double-dot 处理），
+   *    所以不去解码、直接拒整类。代价是文件名真含 `%` 的图不显示缩略图 ——
+   *    只影响预览，字段值照旧写回 content.json。
    */
   function isPreviewable(text) {
+    if (typeof text !== 'string') return false;
     if (!text.startsWith(IMAGE_PREFIX)) return false;
+    if (text.includes('%')) return false;
     return text.split('/').every((segment) => segment !== '..');
   }
 
@@ -490,6 +517,10 @@
     return wrap;
   }
 
+  // 数字输入框原本没有 id，aria-describedby 需要一个稳定且唯一的目标，
+  // 所以这里用模块级计数器发 id（重绘会继续递增，同页内不会撞）。
+  let numberFieldSeq = 0;
+
   function numberField(label, path, value) {
     const wrap = fieldWrap(label);
     const input = el('input');
@@ -497,29 +528,46 @@
     input.step = '1';
     input.value = String(value);
     input.dataset.path = path;
+    if (!input.id) {
+      numberFieldSeq += 1;
+      input.id = `number-${numberFieldSeq}`;
+    }
 
     // 原值是整数（publications[].year 就是）时必须写回整数：validate() 只认
     // isinstance(int)，1.5 会被拒，而 1e5 / 1.5 这类输入如果不拦就直接落库。
     const mustBeInteger = Number.isInteger(value);
     const error = el('p', 'muted');
+    // 错误节点要有 id，屏幕阅读器才读得到原因（否则只播报「invalid」）。
+    const errId = `${input.id}-err`;
+    error.id = errId;
     error.hidden = true;
     error.style.color = 'var(--danger)';
 
     const reject = (message) => {
       input.style.borderColor = 'var(--danger)';
       input.setAttribute('aria-invalid', 'true');
+      input.setAttribute('aria-describedby', errId);
       error.textContent = message;
       error.hidden = false;
     };
     const accept = () => {
       input.style.borderColor = '';
       input.removeAttribute('aria-invalid');
+      input.removeAttribute('aria-describedby');
       error.textContent = '';
       error.hidden = true;
     };
 
     input.addEventListener('input', () => {
       const raw = input.value.trim();
+      // 真实浏览器会把非数值输入（abc）的 value **净化成 ''**，所以只看空串会把
+      // 「不是数字」误报成「已清空」。先查 validity.badInput，它才是唯一可信的信号。
+      // 两个分支都不写回：sitekit/content.py::validate() 接受任何 int（含 0），
+      // 一旦把清空/非法输入 coerce 成 0 落库就再也纠不回来。
+      if (input.validity && input.validity.badInput === true) {
+        reject(`输入的不是数字，未写回；原值仍是 ${getPath(path)}。`);
+        return;
+      }
       // 空串不写回：Number('') === 0，旧实现会把清空静默变成 0（站点显示「0 年」）。
       if (raw === '') {
         // 现读当前值而不是渲染时捕获的 value：先改成 2026 再清空，提示不能还写 2025。
