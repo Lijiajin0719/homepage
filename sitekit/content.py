@@ -129,6 +129,9 @@ def validate(content: dict) -> list[str]:
     for key in ("name", "title", "affiliation", "avatar", "email"):
         if not prof.get(key):
             errors.append(f"profile.{key} 不能为空")
+    # 头像与研究会进 <img src>：不是 href，但同样只接受仓库内相对路径。
+    # 不做这步的话，非字符串值会让 check_site 抛 TypeError 变成 500。
+    _check_relpath(errors, "profile.avatar", prof.get("avatar"))
     for path in BILINGUAL_PATHS:
         node = content
         for part in path.split("."):
@@ -140,6 +143,8 @@ def validate(content: dict) -> list[str]:
     site = content.get("site")
     if isinstance(site, dict):
         _check_url(errors, "site.url", site.get("url"))
+        if not site.get("url"):
+            errors.append("site.url 不能为空：sitemap 与 canonical 都依赖它")
         counter = site.get("counter")
         if isinstance(counter, dict):
             endpoint = counter.get("endpoint")
@@ -190,6 +195,7 @@ def validate(content: dict) -> list[str]:
                 errors.append(f"{where}.{key} 缺失")
         if not item.get("paragraphs"):
             errors.append(f"{where}.paragraphs 不能为空")
+        _check_relpath(errors, f"{where}.image", item.get("image"))
         rid = item.get("id")
         if rid in seen:
             errors.append(f"{where}.id 重复：{rid}")

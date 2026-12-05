@@ -40,3 +40,15 @@ def test_dagger_is_stripped_from_author():
 def test_custom_bibtex_wins():
     custom = dict(PUB, bibtex="@misc{custom}")
     assert bibtex_for(custom) == "@misc{custom}"
+
+
+def test_braces_and_newlines_are_sanitised():
+    """未转义的花括号会截断字段、换行会拆散条目——都必须被中和。"""
+    pub = dict(PUB, title={"zh": "", "en": "A {weird} title with }\nand a newline"})
+    out = bibtex_for(pub)
+    assert "title = {A \{weird\} title with \}\nand a newline}" not in out
+    assert "\{weird\}" in out
+    assert "\}" in out
+    # 每条条目里 title 行必须仍是完整的一行
+    title_line = [ln for ln in out.splitlines() if ln.strip().startswith("title =")][0]
+    assert "newline" in title_line

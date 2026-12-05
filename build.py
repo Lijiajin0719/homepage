@@ -40,10 +40,12 @@ def build(check_only: bool = False) -> CheckReport:
         render_site(ROOT, content)
         (ROOT / "sitemap.xml").write_text(sitemap_xml(content), encoding="utf-8")
         (ROOT / "robots.txt").write_text(robots_txt(content), encoding="utf-8")
-        STAMP_FILE.write_text(json.dumps({"content_sha256": content_hash()}), encoding="utf-8")
         print("  OK 页面与 SEO 产物已生成")
 
     report = check_site(ROOT, content)
+    # 校验通过才标记「构建是新鲜的」；否则被拦下的构建也会显示成最新。
+    if not check_only and not report.errors:
+        STAMP_FILE.write_text(json.dumps({"content_sha256": content_hash()}), encoding="utf-8")
     report.render()
     return report
 

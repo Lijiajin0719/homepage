@@ -251,9 +251,16 @@ def test_validate_accepts_counter_endpoint_with_count():
         _content_with_url("site.counter.endpoint", "https://x.goatcounter.com/count")) == []
 
 
-@pytest.mark.parametrize("field", URL_FIELDS)
+@pytest.mark.parametrize("field", [f for f in URL_FIELDS if f != "site.url"])
 def test_validate_accepts_empty_url(field):
     assert validate(_content_with_url(field, "")) == []
+
+
+def test_validate_requires_site_url():
+    """site.url 是 sitemap 与 canonical 的基址，不能为空。"""
+    errors = validate(_content_with_url("site.url", ""))
+    assert len(errors) == 1
+    assert "site.url" in errors[0]
 
 
 def test_validate_accepts_mailto_in_profile_links():

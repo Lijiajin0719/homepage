@@ -316,6 +316,7 @@
       title: emptyBilingual(),
       authors: '',
       venue: emptyBilingual(),
+      link: '',
       doi: '',
       pdf: '',
       code: '',
@@ -346,7 +347,10 @@
     software: () => ({ name: emptyBilingual(), number: '' }),
     badges: () => ({ tone: 'blue', text: emptyBilingual() }),
     paragraphs: () => ({ label: emptyBilingual(), text: emptyBilingual() }),
-    opensource: () => ({ id: '', name: emptyBilingual(), desc: emptyBilingual(), url: '' }),
+    // 开源页会渲染 kind（徽章）与 license（可选徽章），新建条目必须带这两个键，
+    // 否则「新增」造出的条目在页面上是空徽章，且后台不会给出补填的输入框。
+    opensource: () => ({ id: '', name: emptyBilingual(), desc: emptyBilingual(),
+                         url: '', kind: 'code', license: '' }),
     links: () => ({ id: '', label: '', url: '', icon: '' }),
     stats: () => ({ value: '', label: emptyBilingual() }),
   };

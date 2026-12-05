@@ -2,13 +2,22 @@
 from __future__ import annotations
 
 import json
+from xml.sax.saxutils import escape
 
 from sitekit.content import PAGES, pick
 
 
+def _pages(content: dict) -> tuple[str, ...]:
+    """没有数据支撑的页面不进 sitemap：它们渲染的是空状态，导航里也不出现。"""
+    if not content.get("opensource"):
+        return tuple(p for p in PAGES if p != "opensource.html")
+    return tuple(PAGES)
+
+
 def _urls(content: dict) -> list[str]:
-    base = content["site"]["url"].rstrip("/")
-    return [f"{base}/{p}" for p in PAGES] + [f"{base}/en/{p}" for p in PAGES]
+    base = escape(content["site"]["url"].rstrip("/"))
+    pages = _pages(content)
+    return [f"{base}/{p}" for p in pages] + [f"{base}/en/{p}" for p in pages]
 
 
 def sitemap_xml(content: dict) -> str:

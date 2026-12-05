@@ -3,7 +3,7 @@ chcp 65001 >nul
 cd /d "%~dp0"
 title 主页后台
 
-where python >/dev/null 2>nul
+where python >nul 2>nul
 if errorlevel 1 (
   echo 找不到 python。请先安装 Python 并把它加入 PATH。
   pause

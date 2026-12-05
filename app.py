@@ -422,7 +422,9 @@ def create_app(root: Path) -> Flask:
         _, porcelain, _ = run_git("status", "--porcelain")
         dirty = bool(porcelain.strip())
         if dirty:
-            step("add", "add", "-A")
+            if not step("add", "add", "-A"):
+                return jsonify({"status": "error", "steps": steps,
+                                "message": "暂存改动失败，请查看步骤日志"}), 500
             if not step("commit", "commit", "-m", "内容更新 - 后台发布"):
                 return jsonify({"status": "error", "steps": steps, "message": "提交失败"}), 500
         else:
@@ -457,8 +459,10 @@ def create_app(root: Path) -> Flask:
             return jsonify({"status": "error", "steps": steps,
                             "message": "推送被拒绝，请查看步骤日志"}), 500
 
+        done = ("已推送，GitHub Pages 约需 1–2 分钟生效" if branch == "main"
+                else f"已推送到 {branch}；GitHub Pages 只认默认分支，线上不会更新")
         return jsonify({"status": "ok", "steps": steps, "warnings": warnings,
-                        "message": "已发布，GitHub Pages 约需 1–2 分钟生效"})
+                        "message": done})
 
     # ---------- 静态 ----------
     @app.get("/")
