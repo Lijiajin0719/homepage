@@ -196,3 +196,40 @@ def test_lang_toggle_may_leave_language_dir(built_site):
     report = check_site(tmp_path, content)
     assert not any("lang-toggle" in e for e in report.errors)
     assert not any("离开了本语言目录" in e for e in report.errors)
+
+
+def test_nav_asset_link_may_leave_language_dir(built_site):
+    """导航里的资源链接（如「下载 CV」→ ../assets/cv.pdf）本来就该跨目录。"""
+    tmp_path, content = built_site
+    page = tmp_path / "en" / "index.html"
+    page.write_text(
+        page.read_text(encoding="utf-8").replace(
+            "</ul>", '<li><a href="../assets/cv.pdf">Download</a></li></ul>', 1),
+        encoding="utf-8")
+    report = check_site(tmp_path, content)
+    assert not any("离开了本语言目录" in e for e in report.errors)
+
+
+def test_nav_percent_encoded_traversal_is_error(built_site):
+    """`..%2f` 也是路径分隔符：不解码就能绕过守卫。"""
+    tmp_path, content = built_site
+    page = tmp_path / "en" / "index.html"
+    page.write_text(
+        page.read_text(encoding="utf-8").replace(
+            "</ul>", '<li><a href="..%2fpublications.html">x</a></li></ul>', 1),
+        encoding="utf-8")
+    report = check_site(tmp_path, content)
+    assert any("离开了本语言目录" in e for e in report.errors)
+
+
+def test_nav_guard_survives_an_added_class(built_site):
+    """给导航加个类名不得让守卫静默失效（曾经的实现按 class="navbar" 精确匹配）。"""
+    tmp_path, content = built_site
+    page = tmp_path / "en" / "index.html"
+    html = page.read_text(encoding="utf-8")
+    html = html.replace('class="navbar"', 'class="navbar sticky"', 1)
+    html = html.replace('<li><a href="publications.html">',
+                        '<li><a href="../publications.html">', 1)
+    page.write_text(html, encoding="utf-8")
+    report = check_site(tmp_path, content)
+    assert any("离开了本语言目录" in e for e in report.errors)

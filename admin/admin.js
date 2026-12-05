@@ -68,6 +68,7 @@
     'profile.title': '头衔',
     'profile.affiliation': '单位',
     'profile.statement': '一句话定位',
+    'profile.bio': '个人简介长文',
     'profile.basic': '基本信息',
     'profile.avatar': '头像',
     'profile.email': '邮箱',
@@ -430,6 +431,10 @@
     if (typeof text !== 'string') return false;
     if (!text.startsWith(IMAGE_PREFIX)) return false;
     if (text.includes('%') || text.includes('\\')) return false;
+    // 控制字符与空白整类拒掉：WHATWG URL 解析器在切段之前会剔除 \t \n \r
+    // 以及其它 C0 控制字符与空格，于是 `..\t/..\t/secret.png` 同样解析到
+    // `/secret.png`（复审实测）。`%` 与 `\` 在上面，这是第三类。
+    if (/[\u0000-\u0020]/.test(text)) return false;
     return text.split('/').every((segment) => segment !== '..');
   }
 

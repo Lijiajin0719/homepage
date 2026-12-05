@@ -4,6 +4,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
+from urllib.parse import unquote
 
 from sitekit.content import CJK_RE, missing_translations
 from sitekit.render import LANG_DIRS, PAGES, templates_dir
@@ -31,24 +32,34 @@ UI_KEY_CALL = re.compile(r"""\bt\(\s*(['"])([^'"]+)\1""")
 
 # 顶部导航块。导航链接必须在**本语言目录内**：英文页的 `../index.html`
 # 会跳到中文站，用户切到英文后点任意导航又回到中文（曾经就是这样）。
-NAVBAR = re.compile(
-    r"""<nav\b[^>]*\bclass\s*=\s*["']navbar["'][^>]*>(.*?)</nav>""",
+#
+# 取**所有** `<nav>` 块，不按 class 过滤：审查者指出，若按 `class="navbar"` 精确匹配，
+# 以后给导航加个类（`class="navbar sticky"`）或多加一个导航块，守卫会静默失效，
+# 而测试仍然全绿——一条守卫能被无声关掉就等于没有。
+NAV_BLOCK = re.compile(r"<nav\b[^>]*>(.*?)</nav>", re.DOTALL | re.IGNORECASE)
+# 语言切换按钮是唯一允许跨语言目录的导航链接，先把整个 <a> 剥掉再检查。
+# 只认 **class 属性里** 的 lang-toggle token：别的属性里出现这几个字不构成豁免。
+LANG_TOGGLE = re.compile(
+    r"""<a\b[^>]*\bclass\s*=\s*["'][^"']*\blang-toggle\b[^"']*["'][^>]*>.*?</a>""",
     re.DOTALL | re.IGNORECASE,
 )
-# 语言切换按钮是唯一允许跨语言目录的导航链接，先把整个 <a> 剥掉再检查。
-LANG_TOGGLE = re.compile(r"<a\b[^>]*lang-toggle[^>]*>.*?</a>", re.DOTALL | re.IGNORECASE)
 HREF = re.compile(
     r"""href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))""",
     re.IGNORECASE,
 )
 
+# 导航里指向这些目录的是资源而不是页面——资源本来就在站点根，跨语言目录是对的
+# （例如导航里的「下载 CV」→ ../assets/cv.pdf）。
+ASSET_DIRS = ("assets", "css", "js")
+
 
 def _navbar_hrefs(html: str) -> list[str]:
-    block = NAVBAR.search(HTML_COMMENT.sub("", html))
-    if not block:
-        return []
-    body = LANG_TOGGLE.sub("", block.group(1))
-    return [next((g for g in groups if g), "").strip() for groups in HREF.findall(body)]
+    body = HTML_COMMENT.sub("", html)
+    refs: list[str] = []
+    for block in NAV_BLOCK.findall(body):
+        for groups in HREF.findall(LANG_TOGGLE.sub("", block)):
+            refs.append(next((g for g in groups if g), "").strip())
+    return refs
 
 
 @dataclass
@@ -137,12 +148,21 @@ def check_site(root: Path, content: dict) -> CheckReport:
                     report.errors.append(f"{rel} 引用了不存在的本地文件：{ref}")
 
             # 导航链接不得跨语言目录（否则英文页点导航会回到中文）。
+            # page.parent 必须先 resolve：_resolve_ref 返回的是 .resolve() 后的路径，
+            # 拿它跟未解析的 page.parent 比，在符号链接/junction 检出或 macOS 的
+            # /var → /private/var 下会把每一条导航链接都误报成错误。
+            here = page.parent.resolve()
             for ref in _navbar_hrefs(html):
                 if ref.lower().startswith(SKIP_PREFIX):
                     continue
-                target = _resolve_ref(root, page, ref)
-                if target is not None and target.parent != page.parent:
-                    report.errors.append(f"{rel} 的导航链接离开了本语言目录：{ref}")
+                # 先按浏览器的规则解码一次（%2f 也算路径分隔符），否则
+                # `..%2fpublications.html` 会绕过守卫。
+                target = _resolve_ref(root, page, unquote(ref))
+                if target is None or target.parent == here:
+                    continue
+                if any(target.is_relative_to((root / d).resolve()) for d in ASSET_DIRS):
+                    continue
+                report.errors.append(f"{rel} 的导航链接离开了本语言目录：{ref}")
 
     for item in content.get("research", []):
         image = item.get("image")
