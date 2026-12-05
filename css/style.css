@@ -897,3 +897,30 @@ section[id^="sec-"] + section[id^="sec-"] { margin-top: var(--space-8); }
 @media (max-width: 767px) {
   .project-nav { position: static; }
 }
+
+/* =========================================================
+   17. 研究导航：半透明 + 对齐 + 轨道贴近正文
+   ========================================================= */
+
+/* 17.1 横向条改成半透明毛玻璃，和顶部导航同一套观感；
+   药丸居中，左右留白自动对称（之前 flex-start，全部余量堆在右侧）。 */
+.project-nav {
+  justify-content: center;
+  background: var(--bg);
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  backdrop-filter: blur(12px) saturate(140%);
+  border-color: color-mix(in srgb, var(--border) 75%, transparent);
+}
+
+/* 17.2 竖排轨道：紧贴正文列左侧（留 16px 间隙），字号加大，圆角与容器同心。
+   左侧位置 = 内容列左缘 − 轨道宽 − 间隙；内容列居中，故用 50% 推算。 */
+.project-nav.stuck {
+  left: calc(50% - var(--max-w) / 2 - 14rem - var(--space-4));
+  width: 14rem;
+  max-width: none;
+  justify-content: flex-start;
+}
+.project-nav.stuck a {
+  font-size: 13px;
+  border-radius: calc(var(--radius-lg) - var(--space-2));
+}

@@ -291,7 +291,7 @@
     // 滚动越过标题后，横向导航条吸附到视口左侧、变成竖排。
     // 判定条件不是窗口宽度，而是左侧留白：轨道宽 13rem(208) + 左距 24 + 间隙 24。
     // 留白不够就不停靠，宁可保持横向条，也不让它压住正文。
-    var RAIL_NEED = 208 + 48;
+    var RAIL_NEED = 224 + 40;
     var slot = document.getElementById('project-nav-slot');
     var pills = Array.prototype.slice.call(nav.querySelectorAll('a'));
     var stuckTop = parseFloat(window.getComputedStyle(nav).top) || 0;
