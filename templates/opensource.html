@@ -1,6 +1,6 @@
 {% extends "base.html" %}
-{% block title %}{{ t('oss.title') }} · {{ pick(content.profile.name, lang) }}{% endblock %}
-{% block og_title %}{{ t('oss.title') }} · {{ pick(content.profile.name, lang) }}{% endblock %}
+{% block title %}{{ t('oss.title') }} - {{ pick(content.profile.name, lang) }}{% endblock %}
+{% block og_title %}{{ t('oss.title') }} - {{ pick(content.profile.name, lang) }}{% endblock %}
 {% block main_class %} main-content{% endblock %}
 {% block content %}
 <h2 class="section-title">{{ t('oss.title') }}</h2>

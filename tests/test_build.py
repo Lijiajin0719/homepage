@@ -73,14 +73,14 @@ def test_each_page_has_its_own_title_and_matching_og_title(tmp_path):
         group = [v for k, v in titles.items() if k.startswith(prefix)]
         assert len(set(group)) == len(group), f"{prefix or 'zh'} 页面标题出现重复：{group}"
 
-    # 首页只显示姓名，其余页面是「页面名 · 姓名」。
-    assert titles["index.html"] == "李佳津"
-    assert titles["en/index.html"] == "Jiajin Li"
+    # 首页是「站名 - 姓名」，其余页面是「页面名 - 姓名」；分隔符统一。
+    assert titles["index.html"] == "个人主页 - 李佳津"
+    assert titles["en/index.html"] == "Academic Portfolio - Jiajin Li"
     for rel in PAGES:
         if rel == "index.html":
             continue
-        assert titles[rel].endswith(" · 李佳津"), titles[rel]
-        assert titles[f"en/{rel}"].endswith(" · Jiajin Li"), titles[f"en/{rel}"]
+        assert titles[rel].endswith(" - 李佳津"), titles[rel]
+        assert titles[f"en/{rel}"].endswith(" - Jiajin Li"), titles[f"en/{rel}"]
 
 
 def test_counter_hides_goatcounter_when_endpoint_is_empty(tmp_path):

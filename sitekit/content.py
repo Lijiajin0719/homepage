@@ -148,7 +148,8 @@ def validate(content: dict) -> list[str]:
         # 站点字号：首页卡片的标题与正文，范围限制住免得填出离谱的值。
         typo = site.get("typography")
         if isinstance(typo, dict):
-            for key, lo, hi in (("cardTitle", 12, 28), ("cardBody", 12, 22)):
+            for key, lo, hi in (("cardTitle", 12, 28), ("cardBody", 12, 22),
+                                ("newsBody", 12, 20)):
                 val = typo.get(key)
                 if not isinstance(val, int) or not (lo <= val <= hi):
                     errors.append(f"site.typography.{key} 必须是 {lo}–{hi} 的整数")

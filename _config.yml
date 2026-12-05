@@ -1,0 +1,16 @@
+# GitHub Pages 只发布站点产物；后端、模板、测试与内容源不对外提供。
+# 没有这份配置时，/homepage/app.py、/homepage/content.json 这类文件可以被直接下载。
+exclude:
+  - app.py
+  - build.py
+  - content.json
+  - content.v1.json
+  - requirements.txt
+  - 启动后台.bat
+  - sitekit/
+  - tools/
+  - templates/
+  - admin/
+  - tests/
+  - docs/
+  - __pycache__/

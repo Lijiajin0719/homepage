@@ -3,7 +3,8 @@
     "url": "https://lijiajin0719.github.io/homepage/",
     "typography": {
       "cardTitle": 17,
-      "cardBody": 15
+      "cardBody": 15,
+      "newsBody": 14
     },
     "counter": {
       "provider": "hits",

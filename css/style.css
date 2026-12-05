@@ -937,3 +937,6 @@ section[id^="sec-"] + section[id^="sec-"] { margin-top: var(--space-8); }
 .footer-counter { margin: 0; line-height: 0; }
 .hit-badge { height: 20px; width: auto; opacity: 0.85; transition: opacity 0.2s var(--ease-out); }
 .hit-badge:hover { opacity: 1; }
+
+/* 最新动态正文也走可配置字号。 */
+.news-list li { font-size: var(--news-size, var(--fs-base)); }

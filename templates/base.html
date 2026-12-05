@@ -4,18 +4,18 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>{% block title %}{{ pick(content.profile.name, lang) }}{% endblock %}</title>
+  <title>{% block title %}{{ t('nav.brand') }} - {{ pick(content.profile.name, lang) }}{% endblock %}</title>
   <meta name="description" content="{% block description %}{{ pick(content.profile.statement, lang) }}{% endblock %}">
   <link rel="canonical" href="{{ site.url.rstrip('/') }}/{{ 'en/' if lang == 'en' else '' }}{{ page }}">
   <link rel="alternate" hreflang="zh" href="{{ site.url.rstrip('/') }}/{{ page }}">
   <link rel="alternate" hreflang="en" href="{{ site.url.rstrip('/') }}/en/{{ page }}">
   <link rel="alternate" hreflang="x-default" href="{{ site.url.rstrip('/') }}/{{ page }}">
   <meta property="og:type" content="profile">
-  <meta property="og:title" content="{% block og_title %}{{ pick(content.profile.name, lang) }}{% endblock %}">
+  <meta property="og:title" content="{% block og_title %}{{ t('nav.brand') }} - {{ pick(content.profile.name, lang) }}{% endblock %}">
   <meta property="og:description" content="{{ pick(content.profile.statement, lang) }}">
   <meta property="og:url" content="{{ site.url.rstrip('/') }}/{{ 'en/' if lang == 'en' else '' }}{{ page }}">
   <link rel="stylesheet" href="{{ base }}css/style.css">
-  <style>:root{--card-title-size:{{ site.typography.cardTitle }}px;--card-body-size:{{ site.typography.cardBody }}px}</style>
+  <style>:root{--card-title-size:{{ site.typography.cardTitle }}px;--card-body-size:{{ site.typography.cardBody }}px;--news-size:{{ site.typography.newsBody }}px}</style>
   {% block head_extra %}{% endblock %}
   <script type="application/ld+json">{{ jsonld | safe }}</script>
   <script>
