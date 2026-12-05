@@ -184,7 +184,12 @@ code, pre { font-family: var(--font-mono); font-size: 0.92em; }
   transition: color 0.2s, border-color 0.2s, background-color 0.2s;
 }
 .hamburger:hover { color: var(--accent); border-color: var(--accent); }
-.hamburger span { width: 18px; height: 2px; background: currentColor; border-radius: 2px; }
+.hamburger span { width: 18px; height: 2px; background: currentColor; border-radius: 2px; transition: transform 0.25s var(--ease-out), opacity 0.2s linear; }
+/* 三条横线开合为叉：相邻条中心距 6px（2px 条高 + 4px gap），
+   中间条淡出，上下两条分别下移/上移后旋转 45 度。 */
+.hamburger.open span:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+.hamburger.open span:nth-child(2) { opacity: 0; }
+.hamburger.open span:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
 
 /* =========================================================
    4. 页脚
@@ -483,6 +488,10 @@ code, pre { font-family: var(--font-mono); font-size: 0.92em; }
      直接给所有目标加 .in，这里再兜一层底：即使 .in 没加上也不能让内容不可见。 */
   .js .reveal { opacity: 1; }
   .js .reveal.in { animation: none; }
+  /* 全局 kill-switch 只把过渡时长压到 0.001ms，悬浮位移会变成瞬间跳动；
+     这里直接取消位移与光标光斑，彻底静止。 */
+  .card:hover, .pub-card:hover, .achieve-card:hover { transform: none; }
+  .card::before { display: none; }
 }
 
 /* =========================================================
@@ -507,3 +516,16 @@ section[id^="sec-"] { scroll-margin-top: var(--space-8); }
 
 /* 成果页 4 张卡在 1072px 内容区里按 280px 最小宽排成 3+1，改成 240px 正好一行四张。 */
 .achievements-grid { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+
+/* =========================================================
+   10. View Transitions
+   ========================================================= */
+/* 同源跨文档过渡由浏览器原生接管；不做任何 JS 拦截，锚点滚动照常工作。
+   使用旧/新两份快照的默认交叉淡入，只统一时长与缓动。 */
+@view-transition { navigation: auto; }
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.28s;
+  animation-timing-function: var(--ease-out);
+}

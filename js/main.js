@@ -1,6 +1,12 @@
 /* ========== Main Interaction Script ========== */
 
-document.addEventListener('DOMContentLoaded', function () {
+(function () {
+  'use strict';
+
+  // Read once at load: reduced-motion users skip every animation below and
+  // get the final, static state immediately.
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
   /* ---------- Theme: system -> light -> dark ---------- */
   // Labels come from the data-label-* attributes rendered by the template,
   // so this file stays free of localized (non-ASCII) text.
@@ -59,109 +65,184 @@ document.addEventListener('DOMContentLoaded', function () {
     } catch (e) {}
   }
 
-  initTheme();
+  /* ---------- Navigation ---------- */
+  function initNav() {
+    var navbar = document.getElementById('navbar');
+    var hamburger = document.getElementById('hamburger');
+    var links = document.getElementById('nav-links');
 
-  /* ---------- Active Nav Link ---------- */
-  // 导航链接是相对路径（中文页 "index.html"，英文页 "../index.html"），
-  // 因此比较文件名而不是整条 href。
-  let currentFile = window.location.pathname.split('/').pop();
-  if (!currentFile) currentFile = 'index.html';
-  const navLinks = document.querySelectorAll('.nav-links a');
-
-  navLinks.forEach(function (link) {
-    const href = link.getAttribute('href') || '';
-    const target = href.split('/').pop();
-    if (target && target === currentFile) {
-      link.classList.add('active');
+    if (navbar) {
+      var onScroll = function () {
+        navbar.classList.toggle('scrolled', window.scrollY > 12);
+      };
+      window.addEventListener('scroll', onScroll, { passive: true });
+      onScroll();
     }
-  });
 
-  /* ---------- Navbar Scroll Shadow ---------- */
-  const navbar = document.getElementById('navbar');
-
-  function handleScroll() {
-    if (!navbar) return;
-    navbar.classList.toggle('scrolled', window.scrollY > 10);
-  }
-
-  window.addEventListener('scroll', handleScroll, { passive: true });
-
-  // Initial check in case page is loaded scrolled down
-  handleScroll();
-
-  /* ---------- Hamburger Menu ---------- */
-  const hamburger = document.getElementById('hamburger');
-  const navLinksEl = document.getElementById('nav-links');
-
-  if (hamburger && navLinksEl) {
-    hamburger.addEventListener('click', function () {
-      hamburger.classList.toggle('open');
-      navLinksEl.classList.toggle('show');
-    });
-
-    // Close mobile menu when a nav link is clicked
-    navLinksEl.querySelectorAll('a').forEach(function (link) {
-      link.addEventListener('click', function () {
+    if (hamburger && links) {
+      hamburger.addEventListener('click', function () {
+        var open = links.classList.toggle('open');
+        hamburger.classList.toggle('open', open);
+        hamburger.setAttribute('aria-expanded', String(open));
+      });
+      // Close the drawer when one of its links is followed, and reset the
+      // button (X morph back to bars) together with aria-expanded.
+      links.addEventListener('click', function (e) {
+        if (e.target.tagName !== 'A') return;
+        links.classList.remove('open');
         hamburger.classList.remove('open');
-        navLinksEl.classList.remove('show');
+        hamburger.setAttribute('aria-expanded', 'false');
+      });
+    }
+
+    // Compare file names only: hrefs are relative ("index.html" on the
+    // Chinese pages, "../index.html" on the English ones).
+    var path = window.location.pathname.split('/').pop() || 'index.html';
+    document.querySelectorAll('.nav-links a').forEach(function (a) {
+      var href = a.getAttribute('href');
+      if (!href) return;
+      if (href.split('/').pop() === path) a.classList.add('active');
+    });
+  }
+
+  /* ---------- Scroll reveal ---------- */
+  function initReveal() {
+    var items = document.querySelectorAll('.reveal');
+    if (!items.length) return;
+    if (reduceMotion || !('IntersectionObserver' in window)) {
+      items.forEach(function (el) { el.classList.add('in'); });
+      return;
+    }
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add('in');
+        io.unobserve(entry.target);
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+    items.forEach(function (el) { io.observe(el); });
+  }
+
+  /* ---------- Number counters ---------- */
+  function initCounters() {
+    var nodes = document.querySelectorAll('.stat-number[data-count]');
+    nodes.forEach(function (node) {
+      var target = parseInt(node.dataset.count, 10);
+      if (isNaN(target) || reduceMotion) {
+        node.textContent = node.dataset.count;
+        return;
+      }
+      var start = performance.now();
+      var duration = 900;
+      function tick(now) {
+        var p = Math.min(1, (now - start) / duration);
+        var eased = 1 - Math.pow(1 - p, 3);
+        node.textContent = String(Math.round(target * eased));
+        if (p < 1) requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    });
+  }
+
+  /* ---------- Publication filter (FLIP) ---------- */
+  function initPubFilter() {
+    var buttons = Array.prototype.slice.call(document.querySelectorAll('.filter-tag[data-filter]'));
+    var cards = Array.prototype.slice.call(document.querySelectorAll('.pub-card[data-category]'));
+    if (!buttons.length || !cards.length) return;
+
+    function apply(filter) {
+      // FLIP: measure the current layout first, then hide/show, then
+      // animate each surviving card from its old offset back to zero.
+      var first = new Map();
+      cards.forEach(function (card) {
+        first.set(card, card.getBoundingClientRect());
+      });
+
+      cards.forEach(function (card) {
+        var match = filter === 'all' || card.dataset.category === filter;
+        card.hidden = !match;
+      });
+
+      if (reduceMotion || typeof cards[0].animate !== 'function') return;
+
+      cards.forEach(function (card) {
+        if (card.hidden) return;
+        var start = first.get(card);
+        // Cards that were hidden report a zero-size rect at (0, 0); FLIP-ing
+        // from there would make them fly in from the viewport corner.
+        if (!start || (!start.width && !start.height)) return;
+        var last = card.getBoundingClientRect();
+        var dx = start.left - last.left;
+        var dy = start.top - last.top;
+        if (dx || dy) {
+          card.animate(
+            [{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'none' }],
+            { duration: 320, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+          );
+        }
+      });
+    }
+
+    buttons.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var filter = btn.dataset.filter;
+        if (!filter) return;
+        buttons.forEach(function (b) {
+          b.classList.toggle('active', b === btn);
+          b.setAttribute('aria-pressed', String(b === btn));
+        });
+        apply(filter);
       });
     });
   }
 
-  /* ---------- Publication Filter ---------- */
-  const filterTags = document.querySelectorAll('.filter-tag');
-  const pubCards = document.querySelectorAll('.pub-card');
-
-  filterTags.forEach(function (tag) {
-    tag.addEventListener('click', function () {
-      // Remove active from all filter tags
-      filterTags.forEach(function (t) {
-        t.classList.remove('active');
-        t.setAttribute('aria-pressed', 'false');
-      });
-
-      // Add active to clicked tag
-      tag.classList.add('active');
-      tag.setAttribute('aria-pressed', 'true');
-
-      const filter = tag.getAttribute('data-filter');
-
-      // Show/hide pub cards based on data-category
-      pubCards.forEach(function (card) {
-        if (filter === 'all' || card.getAttribute('data-category') === filter) {
-          card.classList.remove('hidden');
-        } else {
-          card.classList.add('hidden');
-        }
+  /* ---------- Pointer-following card glow ---------- */
+  function initCardGlow() {
+    if (reduceMotion) return;
+    document.querySelectorAll('.card').forEach(function (card) {
+      card.addEventListener('pointermove', function (e) {
+        var rect = card.getBoundingClientRect();
+        card.style.setProperty('--mx', (e.clientX - rect.left) + 'px');
+        card.style.setProperty('--my', (e.clientY - rect.top) + 'px');
       });
     });
-  });
+  }
 
-  /* ---------- Research Nav Smooth Scroll ---------- */
-  const researchNavItems = document.querySelectorAll('.research-nav-item');
-
-  researchNavItems.forEach(function (item) {
-    item.addEventListener('click', function () {
-      // Update active class
-      researchNavItems.forEach(function (nav) {
-        nav.classList.remove('active');
+  /* ---------- Research section spy ---------- */
+  function initSectionSpy() {
+    var nav = document.querySelector('.project-nav');
+    if (!nav || !('IntersectionObserver' in window)) return;
+    var links = Array.prototype.slice.call(nav.querySelectorAll('a'));
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        links.forEach(function (a) {
+          var href = a.getAttribute('href');
+          var active = href === '#' + entry.target.id;
+          a.classList.toggle('active', active);
+          if (active) {
+            a.setAttribute('aria-current', 'true');
+          } else {
+            a.removeAttribute('aria-current');
+          }
+        });
       });
-      item.classList.add('active');
-
-      // Smooth scroll to target section
-      const scrollTarget = item.getAttribute('data-scroll');
-      if (scrollTarget) {
-        const targetEl = document.getElementById(scrollTarget);
-        if (targetEl) {
-          const offset = 80; // Account for fixed navbar
-          const targetPosition =
-            targetEl.getBoundingClientRect().top + window.scrollY - offset;
-          window.scrollTo({
-            top: targetPosition,
-            behavior: 'smooth',
-          });
-        }
-      }
+    }, { rootMargin: '-30% 0px -60% 0px' });
+    links.forEach(function (a) {
+      var href = a.getAttribute('href');
+      if (!href) return;
+      var target = document.querySelector(href);
+      if (target) io.observe(target);
     });
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    initTheme();
+    initNav();
+    initReveal();
+    initCounters();
+    initPubFilter();
+    initCardGlow();
+    initSectionSpy();
   });
-});
+})();
