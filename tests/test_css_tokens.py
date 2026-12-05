@@ -60,7 +60,7 @@ HEX_TOKENS = ("bg", "border", "text", "muted", "accent", "gold",
               "success", "warning", "error")
 # 半透明 token：dark 的 --panel 与两个主题的 --accent-soft 按简报就是 rgba()，
 # 若强制十六进制，测试会与简报自己的 token 值自相矛盾，因此只要求“是颜色”。
-TINT_TOKENS = ("panel", "accent-soft")
+TINT_TOKENS = ("panel", "panel-2", "accent-soft")
 
 
 def test_required_tokens_exist():
