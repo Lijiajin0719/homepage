@@ -35,11 +35,13 @@
    *        runPreview() 共用，省掉一次重复请求。
    * @param {function(string, string[]): void} [deps.onError]
    * @param {function(): Promise<void>} [deps.onRestored]  备份恢复成功后让 admin.js 重新载入内容
+   * @param {function(string, string=): void} [deps.toast] 成功/失败都要给一句明确的提示
    */
   function initPublish(root, deps) {
     const api = deps.api;
     const onError = deps.onError;
     const onRestored = deps.onRestored;
+    const toast = deps.toast || function () {};
     root.replaceChildren();
 
     const wrap = el('div', 'publish');
@@ -234,6 +236,15 @@
         data.warnings.forEach((line) => lines.push(`  ${line}`));
       }
       log(lines);
+
+      // 成败都要有醒目反馈：日志在面板里，toast 保证不看面板也知道结果。
+      if (failure) {
+        toast(`发布失败：${(data && data.message) || failure.message || '未知原因'}`, 'error');
+      } else {
+        const warn = (data && Array.isArray(data.warnings) && data.warnings.length)
+          ? '（有提示，见日志）' : '';
+        toast(`发布成功：${(data && data.message) || '已推送'}${warn}`, 'ok');
+      }
 
       // 无论成败都要重新预览才能再发，避免看着旧预览盲目重试。
       previewOk = false;

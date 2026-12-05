@@ -823,6 +823,7 @@
       publishApi = initPublish(wrap, {
         api,
         status,
+        toast,
         onError: (title, errors) => showErrors(title, errors),
         onRestored: async () => { await reloadContent(); },
       });
@@ -951,8 +952,9 @@
 
   let toastTimer = null;
 
-  function toast(message) {
+  function toast(message, kind) {
     toastEl.textContent = message;
+    toastEl.dataset.kind = kind || 'ok';
     toastEl.classList.add('show');
     if (toastTimer) clearTimeout(toastTimer);
     toastTimer = setTimeout(() => toastEl.classList.remove('show'), 3200);
@@ -1122,7 +1124,10 @@
     if (!(await doSave())) return;
     if (!(await doBuild())) return;
     switchTab('publish');
-    if (publishApi) await publishApi.runPreview();
+    if (publishApi) {
+      const ok = await publishApi.runPreview();
+      toast(ok ? '预览完成：确认无误后点「发布」上线' : '预览未通过，请查看发布页日志', ok ? 'ok' : 'error');
+    }
   }));
 
   document.addEventListener('keydown', (event) => {

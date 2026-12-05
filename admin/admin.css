@@ -906,6 +906,18 @@ code {
   transform: translate(-50%, 0);
 }
 
+#toast[data-kind='error'] {
+  background: var(--danger-bg);
+  border-color: var(--danger);
+  color: #ffd9d9;
+}
+
+#toast[data-kind='warn'] {
+  background: var(--warn-bg);
+  border-color: var(--warn);
+  color: #ffe9b0;
+}
+
 /* ---------- 窄屏 ---------- */
 
 @media (max-width: 760px) {
@@ -920,4 +932,18 @@ code {
   .topbar {
     flex-wrap: wrap;
   }
+}
+
+/* ---------- 顶栏在窄窗口下不挤爆 ---------- */
+/* 按钮文字绝不允许折行；「翻译完整度」按内容宽度显示，不被压扁。 */
+.topbar button { white-space: nowrap; }
+.meter { white-space: nowrap; flex: none; }
+.topbar .actions { flex-wrap: wrap; justify-content: flex-end; row-gap: 6px; }
+
+@media (max-width: 900px) {
+  .topbar { row-gap: 8px; }
+  .topbar h1 { flex: 1 0 100%; }
+  .topbar .actions { margin-left: 0; width: 100%; justify-content: flex-start; }
+  /* 翻译完整度独占一行，三个按钮就能并排一行，不再折成三行。 */
+  .topbar .actions .meter { flex: 1 0 100%; }
 }
