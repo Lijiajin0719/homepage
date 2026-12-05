@@ -4,54 +4,87 @@
 {% block main_class %} main-content{% endblock %}
 {% block content %}
 <h2 class="section-title">{{ t('achieve.title') }}</h2>
-<section class="card">
-  <h3>{{ t('achieve.competition') }}</h3>
-  {% for level in ['gold', 'silver', 'other'] %}
-  {% set items = content.achievements.competitions | selectattr('level', 'equalto', level) | list %}
-  {% if items %}
-  <div class="achievements-grid level-{{ level }}" data-level="{{ level }}">
-    {% if level == 'gold' %}
-    <h4 class="achievement-group-title">{{ t('achieve.comp.gold') }} ×{{ items | length }}</h4>
-    {% elif level == 'silver' %}
-    <h4 class="achievement-group-title">{{ t('achieve.comp.silver') }} ×{{ items | length }}</h4>
-    {% endif %}
-    {% for item in items %}
-    <div class="achievement-card level-{{ level }}">{{ pick(item.text, lang) }}</div>
-    {% endfor %}
-  </div>
-  {% endif %}
-  {% endfor %}
-</section>
-<section class="card">
-  <h3>{{ t('achieve.patent') }}</h3>
-  <div class="achievements-grid">
-    <div class="achievement-card">
-      <div class="achievement-title">{{ pick(content.achievements.patent.title, lang) }}</div>
-      <div class="achievement-meta">{{ t('achieve.patent.number') }}{{ content.achievements.patent.number }}</div>
-      <div class="achievement-meta">{{ pick(content.achievements.patent.inventors, lang) }}</div>
+<div class="achievements-grid">
+  <div class="achieve-card reveal" style="--i: 0">
+    <div class="achieve-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
+           stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M8 4h8v6a4 4 0 0 1-8 0V4Z"/>
+        <path d="M8 5H5v2a3 3 0 0 0 3 3"/>
+        <path d="M16 5h3v2a3 3 0 0 1-3 3"/>
+        <path d="M12 14v3"/>
+        <path d="M9 20h6"/>
+        <path d="M10 17h4l.8 3H9.2l.8-3Z"/>
+      </svg>
+    </div>
+    <h3>{{ t('achieve.competition') }}</h3>
+    <div class="detail">
+      {% set gold = content.achievements.competitions | selectattr('level', 'equalto', 'gold') | list %}
+      {% set silver = content.achievements.competitions | selectattr('level', 'equalto', 'silver') | list %}
+      {% set other = content.achievements.competitions | selectattr('level', 'equalto', 'other') | list %}
+      <p><span class="highlight-gold">{{ t('achieve.comp.gold') }} ×{{ gold | length }}</span></p>
+      {% for c in gold %}
+      <p>{{ pick(c.text, lang) }}</p>
+      {% endfor %}
+      <p style="margin-top: var(--space-3);"><span class="highlight">{{ t('achieve.comp.silver') }} ×{{ silver | length }}</span></p>
+      {% for c in silver %}
+      <p>{{ pick(c.text, lang) }}</p>
+      {% endfor %}
+      {% for c in other %}
+      <p class="detail-muted">{{ pick(c.text, lang) }}</p>
+      {% endfor %}
     </div>
   </div>
-</section>
-<section class="card">
-  <h3>{{ t('achieve.software') }}</h3>
-  <p class="detail-muted">{{ t('achieve.soft.count').replace('{n}', content.achievements.software | length | string) }}</p>
-  <div class="achievements-grid">
-    {% for item in content.achievements.software %}
-    <div class="achievement-card">
-      <div class="achievement-title">{{ pick(item.name, lang) }}</div>
-      <div class="achievement-meta">{{ t('achieve.soft.reg_label') }}{{ item.number }}</div>
+
+  <div class="achieve-card reveal" style="--i: 1">
+    <div class="achieve-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
+           stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M7 3h7l4 4v14H7V3Z"/>
+        <path d="M14 3v4h4"/>
+        <path d="M9.5 12h6M9.5 15.5h6"/>
+      </svg>
     </div>
-    {% endfor %}
-  </div>
-</section>
-<section class="card">
-  <h3>{{ t('achieve.conference') }}</h3>
-  <div class="achievements-grid">
-    <div class="achievement-card">
-      <div class="achievement-title">{{ pick(content.achievements.conference.desc, lang) }}</div>
-      <div class="achievement-meta">{{ pick(content.achievements.conference.report, lang) }}</div>
-      <div class="achievement-meta">{{ pick(content.achievements.conference.extra, lang) }}</div>
+    <h3>{{ t('achieve.patent') }}</h3>
+    <div class="detail">
+      <p style="font-weight: 600;">{{ pick(content.achievements.patent.title, lang) }}</p>
+      <p>{{ t('achieve.patent.number') }}{{ content.achievements.patent.number }}</p>
+      <p class="detail-muted-sm">{{ pick(content.achievements.patent.inventors, lang) }}</p>
     </div>
   </div>
-</section>
+
+  <div class="achieve-card reveal" style="--i: 2">
+    <div class="achieve-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
+           stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="3" y="4" width="18" height="12" rx="2"/>
+        <path d="M9 20h6M12 16v4"/>
+      </svg>
+    </div>
+    <h3>{{ t('achieve.software') }}</h3>
+    <div class="detail">
+      <p><span class="highlight">{{ t('achieve.soft.count') | replace('{n}', content.achievements.software | length | string) }}</span></p>
+      {% for soft in content.achievements.software %}
+      <p>{{ pick(soft.name, lang) }}<br><span class="detail-muted">{{ t('achieve.soft.reg_label') }}{{ soft.number }}</span></p>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="achieve-card reveal" style="--i: 3">
+    <div class="achieve-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor"
+           stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="9" y="3" width="6" height="11" rx="3"/>
+        <path d="M5.5 11a6.5 6.5 0 0 0 13 0"/>
+        <path d="M12 17.5V21"/>
+      </svg>
+    </div>
+    <h3>{{ t('achieve.conference') }}</h3>
+    <div class="detail">
+      <p>{{ pick(content.achievements.conference.desc, lang) }}</p>
+      <p style="font-size: var(--fs-xs);">{{ pick(content.achievements.conference.report, lang) }}</p>
+      <p class="detail-muted-sm">{{ pick(content.achievements.conference.extra, lang) }}</p>
+    </div>
+  </div>
+</div>
 {% endblock %}

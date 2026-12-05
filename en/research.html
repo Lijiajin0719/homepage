@@ -33,90 +33,137 @@
     </div>
   </div>
 </nav>
-<main class="container main-content"><h2 class="section-title">Research Projects</h2>
+<main class="container main-content"><h2 class="section-title" id="research-title">Research Projects</h2>
 <p class="section-subtitle">Deep Learning in Medical Image Processing</p>
-<nav class="research-nav">
-  <a class="research-nav-item active" href="#fpm" data-scroll="fpm">Deep Learning-Based Fourier Ptychographic Microscopy</a>
-  <a class="research-nav-item" href="#photoacoustic" data-scroll="photoacoustic">Deep Learning-Based Photoacoustic Imaging Algorithm Research</a>
-  <a class="research-nav-item" href="#sperm" data-scroll="sperm">Deep Learning-Based Real-Time Sperm Analysis</a>
-  <a class="research-nav-item" href="#ultrasound" data-scroll="ultrasound">Deep Learning-Based Ultrasound Plane Wave Reconstruction</a>
+
+<nav class="project-nav" aria-labelledby="research-title">
+  <a class="filter-tag" href="#sec-fpm">Deep Learning-Based Fourier Ptychographic Microscopy</a>
+  <a class="filter-tag" href="#sec-photoacoustic">Deep Learning-Based Photoacoustic Imaging Algorithm Research</a>
+  <a class="filter-tag" href="#sec-sperm">Deep Learning-Based Real-Time Sperm Analysis</a>
+  <a class="filter-tag" href="#sec-ultrasound">Deep Learning-Based Ultrasound Plane Wave Reconstruction</a>
 </nav>
-<section class="research-section" id="fpm">
-  <h3 class="research-section-title">Deep Learning-Based Fourier Ptychographic Microscopy</h3>
-  <article class="research-card" id="wmfp">
-    <h4 class="research-card-title">WM-FPM: Wavelet Transform &amp; Linear Attention GAN Architecture</h4>
-    <img class="research-image" src="../assets/images/image26.jpg" alt="WM-FPM: Wavelet Transform &amp; Linear Attention GAN Architecture">
-    <div class="research-badges"><span class="badge badge-green">Laser &amp; Photonics Reviews 2025 · IF=10</span><span class="badge badge-green">CAS Q1 Top · JCR Q1</span><span class="badge badge-gray">Co-first authors (W. Sun†, J. Li†)</span></div>
-    <div class="research-paragraphs">
-      <p class="research-paragraph"><span class="research-label">Background:</span>Fourier ptychographic microscopy (FPM) enables large field-of-view, high-resolution imaging, overcoming limitations of objective numerical aperture and space-bandwidth product. However, traditional iterative FPM reconstruction algorithms are extremely slow, making real-time application difficult.</p>
-      <p class="research-paragraph"><span class="research-label">Method:</span>We propose a generative adversarial architecture combining wavelet transform and linear attention mechanism (WM-FPM). The image is decomposed into the wavelet domain for processing, utilizing linear attention to reduce computational complexity of long-range dependencies, significantly improving inference speed while maintaining reconstruction quality.</p>
-      <p class="research-paragraph"><span class="research-label">Results:</span>For a single 151-megapixel image, WM-FPM reconstruction takes only 5.63 seconds, achieving over 100x speedup compared to traditional iterative methods without sacrificing reconstruction fidelity. The method also performs excellently under low light dose conditions.</p>
+
+<section id="sec-fpm">
+  <h3>Deep Learning-Based Fourier Ptychographic Microscopy</h3>
+  <article class="project card reveal" id="wmfp" style="--i: 0; margin-bottom: var(--space-5);">
+    <div class="project-image">
+      <img src="../assets/images/image26.jpg" alt="WM-FPM: Wavelet Transform &amp; Linear Attention GAN Architecture" loading="lazy">
+    </div>
+    <div class="project-body">
+      <h3>WM-FPM: Wavelet Transform &amp; Linear Attention GAN Architecture</h3>
+      <div class="pub-tags" style="margin-bottom: var(--space-4);">
+        <span class="badge badge-green">Laser &amp; Photonics Reviews 2025 · IF=10</span>
+        <span class="badge badge-green">CAS Q1 Top · JCR Q1</span>
+        <span class="badge badge-gray">Co-first authors (W. Sun†, J. Li†)</span>
+      </div>
+      <p class="project-para"><span class="para-label">Background:</span>Fourier ptychographic microscopy (FPM) enables large field-of-view, high-resolution imaging, overcoming limitations of objective numerical aperture and space-bandwidth product. However, traditional iterative FPM reconstruction algorithms are extremely slow, making real-time application difficult.</p>
+      <p class="project-para"><span class="para-label">Method:</span>We propose a generative adversarial architecture combining wavelet transform and linear attention mechanism (WM-FPM). The image is decomposed into the wavelet domain for processing, utilizing linear attention to reduce computational complexity of long-range dependencies, significantly improving inference speed while maintaining reconstruction quality.</p>
+      <p class="project-para"><span class="para-label">Results:</span>For a single 151-megapixel image, WM-FPM reconstruction takes only 5.63 seconds, achieving over 100x speedup compared to traditional iterative methods without sacrificing reconstruction fidelity. The method also performs excellently under low light dose conditions.</p>
     </div>
   </article>
 </section>
-<section class="research-section" id="photoacoustic">
-  <h3 class="research-section-title">Deep Learning-Based Photoacoustic Imaging Algorithm Research</h3>
-  <article class="research-card" id="photo">
-    <h4 class="research-card-title">Physics-Informed Deep Learning Framework for Photoacoustic Imaging</h4>
-    <div class="research-badges"><span class="badge badge-blue">PhD Research Plan</span><span class="badge badge-blue">Photoacoustic Imaging</span><span class="badge badge-blue">Physics-Informed Constraint</span><span class="badge badge-blue">Deep Learning Denoising</span></div>
-    <div class="research-paragraphs">
-      <p class="research-paragraph"><span class="research-label">Challenge 1:</span>Traditional photoacoustic reconstruction relies on ideal physical assumptions (e.g., homogeneous medium, point detectors). Real imaging involves acoustic attenuation, heterogeneous propagation, and non-ideal detector response, leading to noisy reconstruction, severe sampling artifacts, and significant detail loss.</p>
-      <p class="research-paragraph"><span class="research-label">Challenge 2:</span>Purely data-driven deep learning methods can learn mappings from large datasets but lack physical constraints, resulting in poor generalization and non-physical distortions, posing reliability risks in clinical applications.</p>
-      <p class="research-paragraph"><span class="research-label">Solution:</span>We construct a deep learning framework that incorporates physical prior knowledge, embedding photoacoustic imaging physics models (wave equation, acoustic propagation operators, detector models) into the network architecture or loss functions, achieving low-noise, high-fidelity photoacoustic imaging.</p>
-      <p class="research-paragraph"><span class="research-label">Expected Contribution:</span>The organic integration of physical priors and deep learning is expected to overcome the quality bottleneck of current photoacoustic imaging, providing reliable tools for quantitative analysis in biomedical applications such as microvascular networks and tumor microenvironments.</p>
+<section id="sec-photoacoustic">
+  <h3>Deep Learning-Based Photoacoustic Imaging Algorithm Research</h3>
+  <article class="project card reveal project-text-only" id="photo" style="--i: 0; margin-bottom: var(--space-5);">
+    <div class="project-body">
+      <h3>Physics-Informed Deep Learning Framework for Photoacoustic Imaging</h3>
+      <div class="pub-tags" style="margin-bottom: var(--space-4);">
+        <span class="badge badge-blue">PhD Research Plan</span>
+        <span class="badge badge-blue">Photoacoustic Imaging</span>
+        <span class="badge badge-blue">Physics-Informed Constraint</span>
+        <span class="badge badge-blue">Deep Learning Denoising</span>
+      </div>
+      <p class="project-para"><span class="para-label">Challenge 1:</span>Traditional photoacoustic reconstruction relies on ideal physical assumptions (e.g., homogeneous medium, point detectors). Real imaging involves acoustic attenuation, heterogeneous propagation, and non-ideal detector response, leading to noisy reconstruction, severe sampling artifacts, and significant detail loss.</p>
+      <p class="project-para"><span class="para-label">Challenge 2:</span>Purely data-driven deep learning methods can learn mappings from large datasets but lack physical constraints, resulting in poor generalization and non-physical distortions, posing reliability risks in clinical applications.</p>
+      <p class="project-para"><span class="para-label">Solution:</span>We construct a deep learning framework that incorporates physical prior knowledge, embedding photoacoustic imaging physics models (wave equation, acoustic propagation operators, detector models) into the network architecture or loss functions, achieving low-noise, high-fidelity photoacoustic imaging.</p>
+      <p class="project-para"><span class="para-label">Expected Contribution:</span>The organic integration of physical priors and deep learning is expected to overcome the quality bottleneck of current photoacoustic imaging, providing reliable tools for quantitative analysis in biomedical applications such as microvascular networks and tumor microenvironments.</p>
     </div>
   </article>
 </section>
-<section class="research-section" id="sperm">
-  <h3 class="research-section-title">Deep Learning-Based Real-Time Sperm Analysis</h3>
-  <article class="research-card" id="mtca">
-    <h4 class="research-card-title">MTCA-Net: Multi-Task Cascade Analysis Network</h4>
-    <img class="research-image" src="../assets/images/image10.jpeg" alt="MTCA-Net: Multi-Task Cascade Analysis Network">
-    <div class="research-badges"><span class="badge badge-blue">Advanced Intelligent Systems 2026 · IF 6.1</span><span class="badge badge-green">CAS Q2 · JCR Q1</span><span class="badge badge-green">Invention Patent ZL202510901918.1</span><span class="badge badge-green">Software Copyrights ×3</span><span class="badge badge-green">National First Prize (2025)</span><span class="badge badge-green">National Second Prize (2024)</span><span class="badge badge-gray">BME2025 Oral Presentation</span></div>
-    <div class="research-paragraphs">
-      <p class="research-paragraph"><span class="research-label">Background:</span>Infertility affects approximately 186 million people globally, with male factors accounting for 20%-70% of cases. Intracytoplasmic sperm injection (ICSI) is widely used clinically, requiring manual selection of individual viable sperm for injection into oocytes. Sperm quality directly impacts clinical implantation rates and live birth outcomes. Traditional manual sperm analysis suffers from low efficiency and high subjectivity.</p>
-      <p class="research-paragraph"><span class="research-label">Dataset:</span>In collaboration with the Reproductive Center of the First Affiliated Hospital of Anhui Medical University, sperm images were captured under a 60x water immersion objective, forming 3,166 segmentation samples and 397 detection samples for network training and testing. Training environment: NVIDIA RTX 3090.</p>
-      <p class="research-paragraph"><span class="research-label">Method:</span>We propose a Multi-Task Cascade Analysis Network (MTCA-Net) that unifies object detection, instance segmentation, and motion tracking into an end-to-end framework. It achieves 94 FPS for real-time sperm tracking and segmentation at 1920×1200 resolution, and 51 FPS for joint analysis, enabling simultaneous quantitative assessment of sperm motility and morphological parameters.</p>
-      <p class="research-paragraph"><span class="research-label">Application:</span>The MTCA-Net algorithm has been packaged as software and integrated with an Olympus microscope, constructing a computational microscopy system capable of accurately quantifying sperm motility and morphological parameters.</p>
+<section id="sec-sperm">
+  <h3>Deep Learning-Based Real-Time Sperm Analysis</h3>
+  <article class="project card reveal" id="mtca" style="--i: 0; margin-bottom: var(--space-5);">
+    <div class="project-image">
+      <img src="../assets/images/image10.jpeg" alt="MTCA-Net: Multi-Task Cascade Analysis Network" loading="lazy">
+    </div>
+    <div class="project-body">
+      <h3>MTCA-Net: Multi-Task Cascade Analysis Network</h3>
+      <div class="pub-tags" style="margin-bottom: var(--space-4);">
+        <span class="badge badge-blue">Advanced Intelligent Systems 2026 · IF 6.1</span>
+        <span class="badge badge-green">CAS Q2 · JCR Q1</span>
+        <span class="badge badge-green">Invention Patent ZL202510901918.1</span>
+        <span class="badge badge-green">Software Copyrights ×3</span>
+        <span class="badge badge-green">National First Prize (2025)</span>
+        <span class="badge badge-green">National Second Prize (2024)</span>
+        <span class="badge badge-gray">BME2025 Oral Presentation</span>
+      </div>
+      <p class="project-para"><span class="para-label">Background:</span>Infertility affects approximately 186 million people globally, with male factors accounting for 20%-70% of cases. Intracytoplasmic sperm injection (ICSI) is widely used clinically, requiring manual selection of individual viable sperm for injection into oocytes. Sperm quality directly impacts clinical implantation rates and live birth outcomes. Traditional manual sperm analysis suffers from low efficiency and high subjectivity.</p>
+      <p class="project-para"><span class="para-label">Dataset:</span>In collaboration with the Reproductive Center of the First Affiliated Hospital of Anhui Medical University, sperm images were captured under a 60x water immersion objective, forming 3,166 segmentation samples and 397 detection samples for network training and testing. Training environment: NVIDIA RTX 3090.</p>
+      <p class="project-para"><span class="para-label">Method:</span>We propose a Multi-Task Cascade Analysis Network (MTCA-Net) that unifies object detection, instance segmentation, and motion tracking into an end-to-end framework. It achieves 94 FPS for real-time sperm tracking and segmentation at 1920×1200 resolution, and 51 FPS for joint analysis, enabling simultaneous quantitative assessment of sperm motility and morphological parameters.</p>
+      <p class="project-para"><span class="para-label">Application:</span>The MTCA-Net algorithm has been packaged as software and integrated with an Olympus microscope, constructing a computational microscopy system capable of accurately quantifying sperm motility and morphological parameters.</p>
     </div>
   </article>
-  <article class="research-card" id="hope">
-    <h4 class="research-card-title">HOPE-Net: Mamba-Guided Hybrid Omni-Perceptual Enhanced Network</h4>
-    <img class="research-image" src="../assets/images/GA.jpg" alt="HOPE-Net: Mamba-Guided Hybrid Omni-Perceptual Enhanced Network">
-    <div class="research-badges"><span class="badge badge-yellow">IEEE JBHI · Major Revision</span><span class="badge badge-yellow">CAS Q1 · IF 6.8</span><span class="badge badge-blue">Mamba · State Space Model</span></div>
-    <div class="research-paragraphs">
-      <p class="research-paragraph"><span class="research-label">Background:</span>Clinical scenarios contain numerous impurities resembling sperm in morphology. Traditional CNNs are limited by local receptive fields, while Transformers, despite modeling global dependencies, suffer from high computational complexity, making deployment under real-time constraints challenging.</p>
-      <p class="research-paragraph"><span class="research-label">Method:</span>We design a Mamba-Guided ShuffleNet (MGS-Net) as the backbone network, with a Hybrid State-Space Path Aggregation Network (HSS-PAN) as the neck. HOPE-Net simultaneously captures local detail features and global contextual information, adaptively focusing on key regions through a selective scanning mechanism, achieving robust sperm detection in complex clinical scenarios.</p>
+  <article class="project card reveal" id="hope" style="--i: 1; margin-bottom: var(--space-5);">
+    <div class="project-image">
+      <img src="../assets/images/GA.jpg" alt="HOPE-Net: Mamba-Guided Hybrid Omni-Perceptual Enhanced Network" loading="lazy">
+    </div>
+    <div class="project-body">
+      <h3>HOPE-Net: Mamba-Guided Hybrid Omni-Perceptual Enhanced Network</h3>
+      <div class="pub-tags" style="margin-bottom: var(--space-4);">
+        <span class="badge badge-yellow">IEEE JBHI · Major Revision</span>
+        <span class="badge badge-yellow">CAS Q1 · IF 6.8</span>
+        <span class="badge badge-blue">Mamba · State Space Model</span>
+      </div>
+      <p class="project-para"><span class="para-label">Background:</span>Clinical scenarios contain numerous impurities resembling sperm in morphology. Traditional CNNs are limited by local receptive fields, while Transformers, despite modeling global dependencies, suffer from high computational complexity, making deployment under real-time constraints challenging.</p>
+      <p class="project-para"><span class="para-label">Method:</span>We design a Mamba-Guided ShuffleNet (MGS-Net) as the backbone network, with a Hybrid State-Space Path Aggregation Network (HSS-PAN) as the neck. HOPE-Net simultaneously captures local detail features and global contextual information, adaptively focusing on key regions through a selective scanning mechanism, achieving robust sperm detection in complex clinical scenarios.</p>
     </div>
   </article>
 </section>
-<section class="research-section" id="ultrasound">
-  <h3 class="research-section-title">Deep Learning-Based Ultrasound Plane Wave Reconstruction</h3>
-  <article class="research-card" id="u2net">
-    <h4 class="research-card-title">U2-Net: Learnable Beamformer Based on U²-Net</h4>
-    <img class="research-image" src="../assets/images/image28.jpg" alt="U2-Net: Learnable Beamformer Based on U²-Net">
-    <div class="research-badges"><span class="badge badge-blue">IEEE UFFC-JS 2024</span><span class="badge badge-blue">Oral Presentation</span><span class="badge badge-gray">Single-Angle Plane Wave</span></div>
-    <div class="research-paragraphs">
-      <p class="research-paragraph"><span class="research-label">Background:</span>Single-angle plane-wave ultrasound imaging achieves extremely high frame rates but suffers from poor image quality. Multi-angle coherent plane-wave compounding (CPWC) improves quality but reduces frame rates and increases computational complexity. Traditional adaptive beamformers rely on accurate covariance matrix estimation with high computational cost.</p>
-      <p class="research-paragraph"><span class="research-label">Method:</span>We propose a learnable beamformer based on the U²-Net deep learning model, reconstructing high-quality ultrasound images from single-angle plane-wave RF data. Imaging quality is comparable to traditional 75-angle CPWC compounding while significantly reducing computational complexity. A Wiener post-filter combined with minimum variance (RMTW-ESCMV) is proposed to further improve imaging quality.</p>
+<section id="sec-ultrasound">
+  <h3>Deep Learning-Based Ultrasound Plane Wave Reconstruction</h3>
+  <article class="project card reveal" id="u2net" style="--i: 0; margin-bottom: var(--space-5);">
+    <div class="project-image">
+      <img src="../assets/images/image28.jpg" alt="U2-Net: Learnable Beamformer Based on U²-Net" loading="lazy">
+    </div>
+    <div class="project-body">
+      <h3>U2-Net: Learnable Beamformer Based on U²-Net</h3>
+      <div class="pub-tags" style="margin-bottom: var(--space-4);">
+        <span class="badge badge-blue">IEEE UFFC-JS 2024</span>
+        <span class="badge badge-blue">Oral Presentation</span>
+        <span class="badge badge-gray">Single-Angle Plane Wave</span>
+      </div>
+      <p class="project-para"><span class="para-label">Background:</span>Single-angle plane-wave ultrasound imaging achieves extremely high frame rates but suffers from poor image quality. Multi-angle coherent plane-wave compounding (CPWC) improves quality but reduces frame rates and increases computational complexity. Traditional adaptive beamformers rely on accurate covariance matrix estimation with high computational cost.</p>
+      <p class="project-para"><span class="para-label">Method:</span>We propose a learnable beamformer based on the U²-Net deep learning model, reconstructing high-quality ultrasound images from single-angle plane-wave RF data. Imaging quality is comparable to traditional 75-angle CPWC compounding while significantly reducing computational complexity. A Wiener post-filter combined with minimum variance (RMTW-ESCMV) is proposed to further improve imaging quality.</p>
     </div>
   </article>
-  <article class="research-card" id="dphaf">
-    <h4 class="research-card-title">DP-HAFNet: Dual-Path Hierarchical Adaptive Fusion Network</h4>
-    <img class="research-image" src="../assets/images/image30.jpg" alt="DP-HAFNet: Dual-Path Hierarchical Adaptive Fusion Network">
-    <div class="research-badges"><span class="badge badge-blue">Measurement 2026 · IF=5.6</span><span class="badge badge-green">CAS Q2 Top · JCR Q1</span><span class="badge badge-blue">Dual-Path Adaptive Fusion</span></div>
-    <div class="research-paragraphs">
-      <p class="research-paragraph"><span class="research-label">Background:</span>Single-path deep learning beamformers struggle to simultaneously optimize pixel-level reconstruction quality and channel-level feature representation, facing a trade-off between sidelobe suppression and speckle texture preservation.</p>
-      <p class="research-paragraph"><span class="research-label">Method:</span>We propose a Dual-Path Hierarchical Adaptive Fusion Network (DP-HAFNet) that simultaneously predicts pixel-wise adaptive weight outputs and channel-weighted beamforming outputs. Through a dual-path architecture with hierarchical fusion strategy, it effectively suppresses sidelobes and noise while enhancing resolution and contrast without sacrificing speckle texture.</p>
+  <article class="project card reveal" id="dphaf" style="--i: 1; margin-bottom: var(--space-5);">
+    <div class="project-image">
+      <img src="../assets/images/image30.jpg" alt="DP-HAFNet: Dual-Path Hierarchical Adaptive Fusion Network" loading="lazy">
+    </div>
+    <div class="project-body">
+      <h3>DP-HAFNet: Dual-Path Hierarchical Adaptive Fusion Network</h3>
+      <div class="pub-tags" style="margin-bottom: var(--space-4);">
+        <span class="badge badge-blue">Measurement 2026 · IF=5.6</span>
+        <span class="badge badge-green">CAS Q2 Top · JCR Q1</span>
+        <span class="badge badge-blue">Dual-Path Adaptive Fusion</span>
+      </div>
+      <p class="project-para"><span class="para-label">Background:</span>Single-path deep learning beamformers struggle to simultaneously optimize pixel-level reconstruction quality and channel-level feature representation, facing a trade-off between sidelobe suppression and speckle texture preservation.</p>
+      <p class="project-para"><span class="para-label">Method:</span>We propose a Dual-Path Hierarchical Adaptive Fusion Network (DP-HAFNet) that simultaneously predicts pixel-wise adaptive weight outputs and channel-weighted beamforming outputs. Through a dual-path architecture with hierarchical fusion strategy, it effectively suppresses sidelobes and noise while enhancing resolution and contrast without sacrificing speckle texture.</p>
     </div>
   </article>
-  <article class="research-card" id="lada">
-    <h4 class="research-card-title">LADA Net: Linear Attention Domain Adaptation Network</h4>
-    <img class="research-image" src="../assets/images/imageLADANet.jpg" alt="LADA Net: Linear Attention Domain Adaptation Network">
-    <div class="research-badges"><span class="badge badge-blue">IEEE IUS 2025</span><span class="badge badge-green">Student Travel Grant</span><span class="badge badge-blue">Domain Adaptation</span></div>
-    <div class="research-paragraphs">
-      <p class="research-paragraph"><span class="research-label">Background:</span>Deep learning ultrasound reconstruction methods typically rely on large amounts of paired simulation-to-measurement training data. Domain shift causes performance degradation on unseen data distributions. Domain adaptive fusion is a key direction for addressing this problem.</p>
-      <p class="research-paragraph"><span class="research-label">Method:</span>We propose a Linear Attention Domain Adaptation Network (LADA Net) that efficiently models cross-domain long-range dependencies through linear attention, reducing dependence on aligned training data. It achieves effective feature alignment between source and target domains, enhancing cross-domain generalization.</p>
+  <article class="project card reveal" id="lada" style="--i: 2; margin-bottom: var(--space-5);">
+    <div class="project-image">
+      <img src="../assets/images/imageLADANet.jpg" alt="LADA Net: Linear Attention Domain Adaptation Network" loading="lazy">
+    </div>
+    <div class="project-body">
+      <h3>LADA Net: Linear Attention Domain Adaptation Network</h3>
+      <div class="pub-tags" style="margin-bottom: var(--space-4);">
+        <span class="badge badge-blue">IEEE IUS 2025</span>
+        <span class="badge badge-green">Student Travel Grant</span>
+        <span class="badge badge-blue">Domain Adaptation</span>
+      </div>
+      <p class="project-para"><span class="para-label">Background:</span>Deep learning ultrasound reconstruction methods typically rely on large amounts of paired simulation-to-measurement training data. Domain shift causes performance degradation on unseen data distributions. Domain adaptive fusion is a key direction for addressing this problem.</p>
+      <p class="project-para"><span class="para-label">Method:</span>We propose a Linear Attention Domain Adaptation Network (LADA Net) that efficiently models cross-domain long-range dependencies through linear attention, reducing dependence on aligned training data. It achieves effective feature alignment between source and target domains, enhancing cross-domain generalization.</p>
     </div>
   </article>
 </section>

@@ -3,26 +3,34 @@
 {% block og_title %}{{ t('research.title') }} · {{ pick(content.profile.name, lang) }}{% endblock %}
 {% block main_class %} main-content{% endblock %}
 {% block content %}
-<h2 class="section-title">{{ t('research.title') }}</h2>
+<h2 class="section-title" id="research-title">{{ t('research.title') }}</h2>
 <p class="section-subtitle">{{ t('research.subtitle') }}</p>
-<nav class="research-nav">
+
+<nav class="project-nav" aria-labelledby="research-title">
   {% for group in content.research | groupby('section') %}
-  <a class="research-nav-item{% if loop.first %} active{% endif %}" href="#{{ group.grouper }}" data-scroll="{{ group.grouper }}">{{ pick(group.list[0].section_title, lang) }}</a>
+  <a class="filter-tag" href="#sec-{{ group.grouper }}">{{ pick(group.list[0].section_title, lang) }}</a>
   {% endfor %}
 </nav>
+
 {% for group in content.research | groupby('section') %}
-<section class="research-section" id="{{ group.grouper }}">
-  <h3 class="research-section-title">{{ pick(group.list[0].section_title, lang) }}</h3>
+<section id="sec-{{ group.grouper }}">
+  <h3>{{ pick(group.list[0].section_title, lang) }}</h3>
   {% for item in group.list %}
-  <article class="research-card" id="{{ item.id }}">
-    <h4 class="research-card-title">{{ pick(item.title, lang) }}</h4>
+  <article class="project card reveal{% if not item.image %} project-text-only{% endif %}" id="{{ item.id }}" style="--i: {{ loop.index0 }}; margin-bottom: var(--space-5);">
     {% if item.image %}
-    <img class="research-image" src="{{ base }}{{ item.image }}" alt="{{ pick(item.title, lang) }}">
+    <div class="project-image">
+      <img src="{{ base }}{{ item.image }}" alt="{{ pick(item.title, lang) }}" loading="lazy">
+    </div>
     {% endif %}
-    <div class="research-badges">{% for b in item.badges %}<span class="badge badge-{{ b.tone }}">{{ pick(b.text, lang) }}</span>{% endfor %}</div>
-    <div class="research-paragraphs">
+    <div class="project-body">
+      <h3>{{ pick(item.title, lang) }}</h3>
+      <div class="pub-tags" style="margin-bottom: var(--space-4);">
+        {% for b in item.badges %}
+        <span class="badge badge-{{ b.tone }}">{{ pick(b.text, lang) }}</span>
+        {% endfor %}
+      </div>
       {% for para in item.paragraphs %}
-      <p class="research-paragraph"><span class="research-label">{{ pick(para.label, lang) }}</span>{{ pick(para.text, lang) }}</p>
+      <p class="project-para"><span class="para-label">{{ pick(para.label, lang) }}</span>{{ pick(para.text, lang) }}</p>
       {% endfor %}
     </div>
   </article>

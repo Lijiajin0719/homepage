@@ -4,74 +4,61 @@
 {% block main_class %} main-content{% endblock %}
 {% block content %}
 <h2 class="section-title">{{ t('about.title') }}</h2>
-<section class="card">
-  <h3>{{ t('about.basic') }}</h3>
-  <p class="cv-basic">
-    {{ pick(content.profile.name, lang) }} · {{ pick(content.profile.title, lang) }}<br>
-    {{ pick(content.profile.affiliation, lang) }}<br>
-    {{ pick(content.profile.basic, lang) }}
-  </p>
-</section>
-<section class="card">
-  <h3>{{ t('about.education') }}</h3>
-  <div class="timeline">
-    {% for edu in content.education %}
-    <div class="timeline-item">
-      <div class="timeline-dot{% if not loop.first %} past{% endif %}"></div>
-      <div class="timeline-date{% if not loop.first %} past{% endif %}">{{ pick(edu.date, lang) }}</div>
-      <div class="timeline-title">{{ pick(edu.school, lang) }}</div>
-      <div class="timeline-desc">{{ pick(edu.dept, lang) }}</div>
+<p class="section-subtitle">{{ pick(content.profile.statement, lang) }}</p>
+
+<div class="content-cards">
+  <section class="card reveal" style="--i: 0">
+    <h2>{{ t('about.education') }}</h2>
+    <div class="timeline">
+      {% for edu in content.education %}
+      <div class="timeline-item">
+        <div class="timeline-dot{% if not loop.first %} past{% endif %}"></div>
+        <div class="timeline-date{% if not loop.first %} past{% endif %}">{{ pick(edu.date, lang) }}</div>
+        <div class="timeline-title">{{ pick(edu.school, lang) }}</div>
+        <div class="timeline-desc">{{ pick(edu.dept, lang) }}</div>
+      </div>
+      {% endfor %}
     </div>
-    {% endfor %}
-  </div>
-</section>
-<section class="card">
-  <h3>{{ t('about.research') }}</h3>
-  <div class="tag-row">{% for tag in content.interests %}<span class="badge badge-blue">{{ pick(tag, lang) }}</span>{% endfor %}</div>
-</section>
-<section class="card">
-  <h3>{{ t('about.funding') }}</h3>
-  <p class="detail-muted">{{ t('about.funding.intro') }} · {{ t('about.funding.count') }}</p>
-  <ul class="cv-list">
-    {% for item in content.funding %}<li>{{ pick(item, lang) }}</li>{% endfor %}
-  </ul>
-</section>
-<section class="card">
-  <h3>{{ t('achieve.competition') }}</h3>
-  <ul class="cv-list">
-    {% for item in content.achievements.competitions %}<li>{{ pick(item.text, lang) }}</li>{% endfor %}
-  </ul>
-</section>
-<section class="card">
-  <h3>{{ t('achieve.patent') }}</h3>
-  <div class="cv-item">
-    <div class="cv-item-title">{{ pick(content.achievements.patent.title, lang) }}</div>
-    <div class="detail-muted">{{ t('achieve.patent.number') }}{{ content.achievements.patent.number }}</div>
-    <div class="detail-muted">{{ pick(content.achievements.patent.inventors, lang) }}</div>
-  </div>
-</section>
-<section class="card">
-  <h3>{{ t('achieve.software') }}</h3>
-  <ul class="cv-list">
-    {% for item in content.achievements.software %}
-    <li>{{ pick(item.name, lang) }} ({{ t('achieve.soft.reg_label') }}{{ item.number }})</li>
-    {% endfor %}
-  </ul>
-</section>
-<section class="card">
-  <h3>{{ t('achieve.conference') }}</h3>
-  <div class="cv-item">
-    <div class="cv-item-title">{{ pick(content.achievements.conference.desc, lang) }}</div>
-    <div class="detail-muted">{{ pick(content.achievements.conference.report, lang) }}</div>
-    <div class="detail-muted">{{ pick(content.achievements.conference.extra, lang) }}</div>
-  </div>
-</section>
-<section class="card">
-  <h3>{{ t('about.contact') }}</h3>
-  <p class="cv-contact">{{ t('about.contact.email_label') }}<a href="mailto:{{ content.profile.email }}">{{ content.profile.email }}</a></p>
-  <p class="cv-contact">{{ t('about.contact.phone_label') }}<a href="tel:{{ content.profile.phone }}">{{ content.profile.phone }}</a></p>
-  {% if asset_exists('assets/cv.pdf') %}
-  <a class="cv-download" href="{{ base }}assets/cv.pdf" download>{{ t('cv.download') }}</a>
-  {% endif %}
-</section>
+  </section>
+
+  <section class="card reveal" style="--i: 1">
+    <h2>{{ t('about.research') }}</h2>
+    <div class="tag-row">
+      {% for tag in content.interests %}
+      <span class="badge badge-blue">{{ pick(tag, lang) }}</span>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="card reveal" style="--i: 2">
+    <h2>{{ t('about.funding') }}</h2>
+    <ul class="news-list">
+      {% for f in content.funding %}
+      <li>{{ pick(f, lang) }}</li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <section class="card reveal" style="--i: 3">
+    <h2>{{ t('achieve.title') }}</h2>
+    <ul class="news-list">
+      {% for c in content.achievements.competitions %}
+      <li>{{ pick(c.text, lang) }}</li>
+      {% endfor %}
+      <li>{{ pick(content.achievements.patent.title, lang) }} ({{ content.achievements.patent.number }})</li>
+      {% for s in content.achievements.software %}
+      <li>{{ pick(s.name, lang) }} ({{ s.number }})</li>
+      {% endfor %}
+    </ul>
+  </section>
+
+  <section class="card reveal" style="--i: 4">
+    <h2>{{ t('about.contact') }}</h2>
+    <p><a href="mailto:{{ content.profile.email }}">{{ content.profile.email }}</a><br>{{ content.profile.phone }}</p>
+    <p class="detail-muted">{{ pick(content.profile.basic, lang) }}</p>
+    {% if asset_exists('assets/cv.pdf') %}
+    <p><a class="btn" href="{{ base }}assets/cv.pdf" target="_blank" rel="noopener">{{ t('cv.download') }}</a></p>
+    {% endif %}
+  </section>
+</div>
 {% endblock %}
