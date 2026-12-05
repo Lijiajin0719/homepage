@@ -810,3 +810,31 @@ section[id^="sec-"] + section[id^="sec-"] { margin-top: var(--space-8); }
 .oss-head h3 { margin: 0; font-size: var(--fs-md); }
 .oss-desc { color: var(--muted); font-size: var(--fs-sm); margin: 0; flex: 1; }
 .oss-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+
+/* =========================================================
+   15. 研究页导航：去掉容器外框
+   ========================================================= */
+/* 外框的左边缘与下方卡片左边缘完全重合，两层圆角叠在一起很脏。
+   静止时只留药丸本身（无边框、无底色、无圆角）；
+   吸顶浮在内容之上时才补一层背景与阴影，并用负外边距 + 等量内边距
+   把背景向外铺 12px，药丸位置不动。 */
+.project-nav {
+  padding: var(--space-2) 0;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  margin-bottom: var(--space-5);
+  transition: background-color 0.25s var(--ease-out), box-shadow 0.25s var(--ease-out),
+              margin 0.25s var(--ease-out), padding 0.25s var(--ease-out);
+}
+.project-nav.stuck {
+  margin-inline: calc(-1 * var(--space-3));
+  padding-inline: var(--space-3);
+  background: var(--bg);
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter: blur(10px) saturate(140%);
+  box-shadow: var(--shadow-sm);
+  translate: 0 0;
+}
