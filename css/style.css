@@ -543,7 +543,7 @@ section[id^="sec-"] { scroll-margin-top: var(--space-8); }
 /* 跳链：平时移到视口上方，键盘聚焦时落回左上角，浮在吸顶导航（z-index 50）之上。
    这里必须用 :focus 而不是 :focus-visible——按 Tab 跳转的那一刻它就得出现。 */
 .skip-link {
-  position: fixed; left: var(--space-4); top: -100px; z-index: 100;
+  position: fixed; left: var(--space-4); top: calc(-1 * var(--space-8)); z-index: 100;
   padding: var(--space-2) var(--space-4); border-radius: var(--radius-sm);
   background: var(--accent); color: var(--bg); font-weight: 600;
 }
@@ -571,12 +571,18 @@ main:focus { outline: none; }
   [data-theme="dark"],
   [data-theme="light"] {
     --bg: #fff; --panel: #fff; --panel-2: #fff;
-    --border: #ccc; --text: #000; --muted: #5b6672;
+    --border: #8a8a8a; --text: #000; --muted: #5b6672;
     --accent: #0b7a8c; --gold: #9a6700;
     --success: #1a7f37; --warning: #9a6700; --error: #cf222e;
+    --accent-soft: rgba(11, 122, 140, 0.14);
+    --shadow-sm: none; --shadow-md: none; --shadow-lg: none;
   }
+  /* 打印不会触发 IntersectionObserver，未滚动到的卡片仍停在 opacity: 0；
+     与减弱动效段同样的两行，靠源码顺序压住 .js .reveal。 */
+  .js .reveal { opacity: 1; }
+  .js .reveal.in { animation: none; }
   .navbar, .footer-links, .filter-tags, .project-nav, .hamburger, .skip-link { display: none; }
   body { background: #fff; color: #000; }
-  .card, .pub-card, .achieve-card { border-color: #ccc; box-shadow: none; break-inside: avoid; }
+  .card, .pub-card, .achieve-card { border-color: var(--border); box-shadow: none; break-inside: avoid; }
   a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 0.8em; color: #555; }
 }
