@@ -44,6 +44,26 @@ BACKUP_KEEP = 20
 
 # Ruling 40：简报的 ^https://[^/]*@ 漏掉 http://user:pass@host。
 CREDENTIAL_RE = re.compile(r"^https?://[^/]*@")
+# 远程认证失败时 git/GitHub 的几种措辞：过期令牌、被撤销的令牌、只读令牌。
+AUTH_FAIL_RE = re.compile(
+    r"Authentication failed|Invalid username or token|could not read Username"
+    r"|Permission to .* denied|refusing to allow", re.IGNORECASE)
+
+
+def _auth_hint(stderr: str) -> str | None:
+    """把认证类失败翻译成一句能照着做的提示；非认证失败返回 None。"""
+    if not AUTH_FAIL_RE.search(stderr or ""):
+        return None
+    return "\n".join([
+        "GitHub 认证失败：远程地址里的令牌已失效或没有写权限。",
+        "处理方式二选一：",
+        "  1) 新建一个带 Contents: Read and write 的令牌，然后执行",
+        "     git remote set-url origin https://<用户名>:<新令牌>@github.com/Lijiajin0719/homepage.git",
+        "  2) 改用 SSH：git remote set-url origin git@github.com:Lijiajin0719/homepage.git",
+        "     （同时需要把公钥加到 GitHub）",
+    ])
+
+
 SAFE_NAME_RE = re.compile(r"[^a-z0-9]+")
 
 # 本机 Python 的 mimetypes 认不出 .webp（guess_type 返回 None），客户端不显式带
@@ -412,8 +432,8 @@ def create_app(root: Path) -> Flask:
             return code == 0
 
         if not step("fetch", "fetch", "origin"):
-            return jsonify({"status": "error", "steps": steps,
-                            "message": "fetch 失败，请检查网络与凭据"}), 500
+            hint = _auth_hint(steps[-1]["stderr"]) or "fetch 失败，请检查网络与凭据"
+            return jsonify({"status": "error", "steps": steps, "message": hint}), 500
 
         # 本地新分支还没有 origin/<branch>：跳过 rebase，也跳过「没有改动」判断。
         has_upstream = run_git("rev-parse", "--verify", "--quiet",
@@ -456,8 +476,8 @@ def create_app(root: Path) -> Flask:
                             "message": "与远程冲突，已放弃变基并恢复原状，请先手动处理冲突"}), 409
 
         if not step("push", "push", "-u", "origin", branch):
-            return jsonify({"status": "error", "steps": steps,
-                            "message": "推送被拒绝，请查看步骤日志"}), 500
+            hint = _auth_hint(steps[-1]["stderr"]) or "推送被拒绝，请查看步骤日志"
+            return jsonify({"status": "error", "steps": steps, "message": hint}), 500
 
         done = ("已推送，GitHub Pages 约需 1–2 分钟生效" if branch == "main"
                 else f"已推送到 {branch}；GitHub Pages 只认默认分支，线上不会更新")
