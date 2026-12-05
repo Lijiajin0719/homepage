@@ -235,7 +235,20 @@ def test_validate_rejects_data_url(field):
 
 @pytest.mark.parametrize("field", URL_FIELDS)
 def test_validate_accepts_https_url(field):
-    assert validate(_content_with_url(field, "https://example.com")) == []
+    # counter endpoint 还必须是 GoatCounter 的 /count 地址。
+    valid = "https://example.com/count" if field == "site.counter.endpoint" else "https://example.com"
+    assert validate(_content_with_url(field, valid)) == []
+
+
+def test_validate_requires_counter_endpoint_to_end_with_count():
+    errors = validate(_content_with_url("site.counter.endpoint", "https://x.goatcounter.com"))
+    assert len(errors) == 1
+    assert "/count" in errors[0]
+
+
+def test_validate_accepts_counter_endpoint_with_count():
+    assert validate(
+        _content_with_url("site.counter.endpoint", "https://x.goatcounter.com/count")) == []
 
 
 @pytest.mark.parametrize("field", URL_FIELDS)

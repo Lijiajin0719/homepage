@@ -136,7 +136,15 @@ def validate(content: dict) -> list[str]:
         _check_url(errors, "site.url", site.get("url"))
         counter = site.get("counter")
         if isinstance(counter, dict):
-            _check_url(errors, "site.counter.endpoint", counter.get("endpoint"))
+            endpoint = counter.get("endpoint")
+            _check_url(errors, "site.counter.endpoint", endpoint)
+            # 计数信标与 /counter/TOTAL.json 都从 endpoint 推导；不以 /count 结尾会
+            # 让两者都指向错误地址，而且是静默失败，所以在这里卡住。
+            # 只对 http/https 检查：伪协议已经由 _check_url 报错，不再叠一条。
+            scheme = URL_SCHEME_RE.match(endpoint) if isinstance(endpoint, str) else None
+            if (scheme and scheme.group(1).lower() in ALLOWED_URL_SCHEMES
+                    and not endpoint.endswith("/count")):
+                errors.append("site.counter.endpoint 必须以 /count 结尾")
 
     links = prof.get("links")
     if isinstance(links, list):

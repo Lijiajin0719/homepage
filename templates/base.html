@@ -91,7 +91,7 @@
       {% endfor %}
     </div>
     {% if site.counter.show_total and site.counter.endpoint %}
-    <p class="footer-counter"><span id="gc-total" hidden></span></p>
+    <p class="footer-counter" hidden><span id="gc-total"></span></p>
     {% endif %}
   </div>
   {% if site.counter.endpoint %}
@@ -100,15 +100,20 @@
   (function () {
     // The beacon above counts this pageview. This block only fills in the
     // accumulated total; TOTAL.json is derived from the configured endpoint,
-    // so no third-party host is contacted.
+    // so no third-party CDN is contacted (the endpoint itself is the owner's
+    // GoatCounter instance).
+    var el = document.getElementById('gc-total');
+    if (!el) return;
     var endpoint = {{ site.counter.endpoint | tojson }};
     fetch(endpoint.replace(/\/count$/, '') + '/counter/TOTAL.json')
       .then(function (r) { return r.json(); })
       .then(function (d) {
-        var el = document.getElementById('gc-total');
-        if (!el || !d || !d.count) return;
+        // d.count is a pre-formatted string ("1 101 079"), so "0" is truthy
+        // and a brand-new site still shows a zero total.
+        if (!d || d.count == null || d.count === '') return;
         el.textContent = {{ t('footer.counter') | tojson }}.replace('{n}', d.count);
         el.hidden = false;
+        if (el.parentNode) el.parentNode.hidden = false;
       })
       .catch(function () {});
   })();

@@ -81,3 +81,44 @@ def test_each_page_has_its_own_title_and_matching_og_title(tmp_path):
             continue
         assert titles[rel].endswith(" · 李佳津"), titles[rel]
         assert titles[f"en/{rel}"].endswith(" · Jiajin Li"), titles[f"en/{rel}"]
+
+
+def test_counter_is_absent_when_endpoint_is_empty(tmp_path):
+    """端点为空时不得出现任何计数痕迹：脚本、总数占位、内联填充代码都不行。"""
+    content = load_content(ROOT / "content.json")
+    assert content["site"]["counter"]["endpoint"] == ""
+    render_site(tmp_path, content)
+    for name in PAGES:
+        for rel in (name, f"en/{name}"):
+            html = (tmp_path / rel).read_text(encoding="utf-8")
+            assert "goatcounter" not in html, rel
+            assert "gc-total" not in html, rel
+            assert "footer-counter" not in html, rel
+
+
+def test_counter_renders_local_script_when_endpoint_is_set(tmp_path):
+    """端点非空时必须用仓库内自托管脚本，绝不出现第三方 CDN。"""
+    content = load_content(ROOT / "content.json")
+    content["site"]["counter"]["endpoint"] = "https://example.goatcounter.com/count"
+    render_site(tmp_path, content)
+    zh = (tmp_path / "index.html").read_text(encoding="utf-8")
+    en = (tmp_path / "en" / "index.html").read_text(encoding="utf-8")
+    assert 'data-goatcounter="https://example.goatcounter.com/count"' in zh
+    assert 'src="js/vendor/goatcounter.js"' in zh
+    assert 'src="../js/vendor/goatcounter.js"' in en
+    assert 'id="gc-total"' in zh and 'id="gc-total"' in en
+    assert "/counter/TOTAL.json" in zh
+    for html in (zh, en):
+        assert "gc.zgo.at" not in html
+
+
+def test_counter_span_requires_show_total_and_endpoint(tmp_path):
+    """show_total 关掉时不渲染总数占位，但计数脚本仍在。"""
+    content = load_content(ROOT / "content.json")
+    content["site"]["counter"]["endpoint"] = "https://example.goatcounter.com/count"
+    content["site"]["counter"]["show_total"] = False
+    render_site(tmp_path, content)
+    html = (tmp_path / "index.html").read_text(encoding="utf-8")
+    assert 'id="gc-total"' not in html
+    assert "footer-counter" not in html
+    assert 'src="js/vendor/goatcounter.js"' in html
