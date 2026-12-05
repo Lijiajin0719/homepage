@@ -8,6 +8,7 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 # PAGES 由 sitekit.content 统一定义，在此模块级绑定即构成 re-export：
 # `from sitekit.render import PAGES` 保持可用（checks.py 与多个测试依赖这条路径），
 # 同时 render 与 sitemap 共用同一份页面清单。
+from sitekit.bibtex import bibtex_for
 from sitekit.content import PAGES, pick, ui
 from sitekit.seo import jsonld
 
@@ -49,6 +50,8 @@ def _context(content: dict, lang: str, page: str) -> dict:
         # 语言切换链接用相对路径：中文页 → en/<page>，英文页 → ../<page>。
         "alt_url": f"{other_dir}/{page}" if other_dir else f"{base}{page}",
         "jsonld": jsonld(content, lang),
+        # 论文页的 BibTeX 面板：模板内逐条调用，不接受用户输入。
+        "bibtex": lambda pub: bibtex_for(pub),
     }
 
 

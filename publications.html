@@ -90,6 +90,14 @@
   审稿中
 </p>
 
+<div class="pub-toolbar">
+  <input type="search" id="pub-search" class="pub-search"
+         placeholder="搜索标题、作者或期刊"
+         aria-label="搜索标题、作者或期刊" autocomplete="off">
+  <p id="pub-count" class="pub-count" role="status" aria-live="polite"
+     data-tpl-count="共 {n} 篇" data-tpl-empty="没有匹配的论文"></p>
+</div>
+
 <div class="filter-tags" role="group" aria-labelledby="pub-summary">
   <button type="button" class="filter-tag active" data-filter="all" aria-pressed="true">全部</button>
   <button type="button" class="filter-tag" data-filter="published" aria-pressed="false">已接收</button>
@@ -97,81 +105,193 @@
   <button type="button" class="filter-tag" data-filter="review" aria-pressed="false">审稿中</button>
 </div>
 
-<div class="pub-list" id="pub-list">
-  <article class="pub-card reveal" style="--i: 0" data-category="published">
-    <div class="pub-title"><a href="https://onlinelibrary.wiley.com/doi/10.1002/lpor.202501895" target="_blank" rel="noopener">Fast High-Fidelity Fourier Ptychographic Microscopy via Wavelet Transform and Linear Attention</a></div>
-    <div class="pub-authors">W. Sun†, J. Li†, et al.</div>
-    <div class="pub-journal">Laser &amp; Photonics Reviews, 2025, e01895</div>
-    <div class="pub-tags">
-      <span class="badge badge-blue">中科院一区Top</span>
-      <span class="badge badge-green">JCR Q1</span>
-      <span class="badge badge-blue">IF=10</span>
-    </div>
-    <div class="pub-links"><a href="https://onlinelibrary.wiley.com/doi/10.1002/lpor.202501895" target="_blank" rel="noopener">查看论文<span aria-hidden="true">↗</span></a></div>
-  </article>
-  <article class="pub-card reveal" style="--i: 1" data-category="published">
-    <div class="pub-title"><a href="https://advanced.onlinelibrary.wiley.com/doi/10.1002/aisy.202501452" target="_blank" rel="noopener">MTCA-Net: Multi-Task Cascade Analysis Network for Real-Time Sperm Tracking and Segmentation</a></div>
-    <div class="pub-authors">J. Li, W. Sun, et al.</div>
-    <div class="pub-journal">Advanced Intelligent Systems, 2026, e202501452</div>
-    <div class="pub-tags">
-      <span class="badge badge-blue">中科院二区</span>
-      <span class="badge badge-green">JCR Q1</span>
-      <span class="badge badge-blue">IF=6.1</span>
-    </div>
-    <div class="pub-links"><a href="https://advanced.onlinelibrary.wiley.com/doi/10.1002/aisy.202501452" target="_blank" rel="noopener">查看论文<span aria-hidden="true">↗</span></a></div>
-  </article>
-  <article class="pub-card reveal" style="--i: 2" data-category="published">
-    <div class="pub-title"><a href="https://www.sciencedirect.com/science/article/abs/pii/S0263224126012716" target="_blank" rel="noopener">DP-HAFNet: A Dual-Path Hierarchical Adaptive Fusion Network for Ultrasound Image Reconstruction from Single Plane-Wave RF Data</a></div>
-    <div class="pub-authors">J. Li, W. Sun, et al.</div>
-    <div class="pub-journal">Measurement, 2026, 277: 121562</div>
-    <div class="pub-tags">
-      <span class="badge badge-blue">中科院二区Top</span>
-      <span class="badge badge-green">JCR Q1</span>
-      <span class="badge badge-blue">IF=5.6</span>
-    </div>
-    <div class="pub-links"><a href="https://www.sciencedirect.com/science/article/abs/pii/S0263224126012716" target="_blank" rel="noopener">查看论文<span aria-hidden="true">↗</span></a></div>
-  </article>
-  <article class="pub-card reveal" style="--i: 3" data-category="conference">
-    <div class="pub-title"><a href="https://ieeexplore.ieee.org/document/10793723" target="_blank" rel="noopener">High-Quality Plane-Wave Image Reconstruction using the U2-Net Deep Learning Model</a></div>
-    <div class="pub-authors">J. Li, W. Sun, et al.</div>
-    <div class="pub-journal">2024 IEEE UFFC-JS, 2024, pp. 1-4</div>
-    <div class="pub-tags">
-      <span class="badge badge-gray">IEEE UFFC-JS 2024</span>
-      <span class="badge badge-blue">口头汇报</span>
-    </div>
-    <div class="pub-links"><a href="https://ieeexplore.ieee.org/document/10793723" target="_blank" rel="noopener">查看论文<span aria-hidden="true">↗</span></a></div>
-  </article>
-  <article class="pub-card reveal" style="--i: 4" data-category="conference">
-    <div class="pub-title"><a href="https://ieeexplore.ieee.org/document/11201630" target="_blank" rel="noopener">LADA Net: A Linear Attention Domain Adaptation Network for Ultrasound Image Reconstruction from Single Plane Wave RF Data</a></div>
-    <div class="pub-authors">J. Li, W. Sun, et al.</div>
-    <div class="pub-journal">2025 IEEE International Ultrasonics Symposium (IUS), 2025</div>
-    <div class="pub-tags">
-      <span class="badge badge-gray">IEEE IUS 2025</span>
-      <span class="badge badge-green">Student Travel Grant</span>
-      <span class="badge badge-blue">口头汇报</span>
-    </div>
-    <div class="pub-links"><a href="https://ieeexplore.ieee.org/document/11201630" target="_blank" rel="noopener">查看论文<span aria-hidden="true">↗</span></a></div>
-  </article>
-  <article class="pub-card reveal" style="--i: 5" data-category="conference">
-    <div class="pub-title"><a href="https://ieeexplore.ieee.org/document/11201733" target="_blank" rel="noopener">Resolution Enhancement in Ultrasound Localization Microscopy using a Super-Resolution Generative Adversarial Network</a></div>
-    <div class="pub-authors">Y. Xie, J. Li, et al.</div>
-    <div class="pub-journal">2025 IEEE International Ultrasonics Symposium (IUS), 2025</div>
-    <div class="pub-tags">
-      <span class="badge badge-gray">IEEE IUS 2025</span>
-    </div>
-    <div class="pub-links"><a href="https://ieeexplore.ieee.org/document/11201733" target="_blank" rel="noopener">查看论文<span aria-hidden="true">↗</span></a></div>
-  </article>
-  <article class="pub-card reveal review" style="--i: 6" data-category="review">
-    <div class="pub-title">HOPE-Net: Mamba-Guided Hybrid Omni-Perceptual Enhanced Network for Sperm Detection</div>
-    <div class="pub-authors">J. Li, W. Sun, et al.</div>
-    <div class="pub-journal">IEEE Journal of Biomedical and Health Informatics, Major Revision</div>
-    <div class="pub-tags">
-      <span class="badge badge-yellow">中科院一区</span>
-      <span class="badge badge-yellow">IF=6.8</span>
-      <span class="badge badge-yellow">Major Revision</span>
-    </div>
-  </article>
-</div>
+<section class="pub-year-group" id="pub-year-2026" data-year="2026">
+  <h3 class="pub-year">2026</h3>
+  <div class="pub-list">
+    <article class="pub-card reveal"
+             style="--i: 0"
+             data-category="published"
+             data-search="mtca-net: multi-task cascade analysis network for real-time sperm tracking and segmentation j. li, w. sun, et al. advanced intelligent systems, 2026, e202501452 中科院二区 jcr q1 if=6.1 ">
+      <div class="pub-title"><a href="https://advanced.onlinelibrary.wiley.com/doi/10.1002/aisy.202501452" target="_blank" rel="noopener">MTCA-Net: Multi-Task Cascade Analysis Network for Real-Time Sperm Tracking and Segmentation</a></div>
+      <div class="pub-authors">J. Li, W. Sun, et al.</div>
+      <div class="pub-journal">Advanced Intelligent Systems, 2026, e202501452</div>
+      <div class="pub-tags">
+        <span class="badge badge-blue">中科院二区</span>
+        <span class="badge badge-green">JCR Q1</span>
+        <span class="badge badge-blue">IF=6.1</span>
+      </div>
+      <div class="pub-links">
+<a href="https://advanced.onlinelibrary.wiley.com/doi/10.1002/aisy.202501452" target="_blank" rel="noopener">查看论文<span aria-hidden="true">↗</span></a><button type="button" class="link-btn bibtex-toggle" aria-expanded="false" aria-controls="bib-mtca2025">BibTeX</button>
+      </div>
+      <div class="bibtex-panel" id="bib-mtca2025" hidden>
+        <button type="button" class="btn copy-bibtex" data-target="bib-code-mtca2025" data-copied="已复制">复制</button>
+        <pre id="bib-code-mtca2025">@article{li2026mtca,
+  title = {MTCA-Net: Multi-Task Cascade Analysis Network for Real-Time Sperm Tracking and Segmentation},
+  author = {J. Li, W. Sun, et al.},
+  journal = {Advanced Intelligent Systems, 2026, e202501452},
+  year = {2026},
+}</pre>
+      </div>
+    </article>
+    <article class="pub-card reveal"
+             style="--i: 1"
+             data-category="published"
+             data-search="dp-hafnet: a dual-path hierarchical adaptive fusion network for ultrasound image reconstruction from single plane-wave rf data j. li, w. sun, et al. measurement, 2026, 277: 121562 中科院二区top jcr q1 if=5.6 ">
+      <div class="pub-title"><a href="https://www.sciencedirect.com/science/article/abs/pii/S0263224126012716" target="_blank" rel="noopener">DP-HAFNet: A Dual-Path Hierarchical Adaptive Fusion Network for Ultrasound Image Reconstruction from Single Plane-Wave RF Data</a></div>
+      <div class="pub-authors">J. Li, W. Sun, et al.</div>
+      <div class="pub-journal">Measurement, 2026, 277: 121562</div>
+      <div class="pub-tags">
+        <span class="badge badge-blue">中科院二区Top</span>
+        <span class="badge badge-green">JCR Q1</span>
+        <span class="badge badge-blue">IF=5.6</span>
+      </div>
+      <div class="pub-links">
+<a href="https://www.sciencedirect.com/science/article/abs/pii/S0263224126012716" target="_blank" rel="noopener">查看论文<span aria-hidden="true">↗</span></a><button type="button" class="link-btn bibtex-toggle" aria-expanded="false" aria-controls="bib-dphaf2026">BibTeX</button>
+      </div>
+      <div class="bibtex-panel" id="bib-dphaf2026" hidden>
+        <button type="button" class="btn copy-bibtex" data-target="bib-code-dphaf2026" data-copied="已复制">复制</button>
+        <pre id="bib-code-dphaf2026">@article{li2026dp,
+  title = {DP-HAFNet: A Dual-Path Hierarchical Adaptive Fusion Network for Ultrasound Image Reconstruction from Single Plane-Wave RF Data},
+  author = {J. Li, W. Sun, et al.},
+  journal = {Measurement, 2026, 277: 121562},
+  year = {2026},
+}</pre>
+      </div>
+    </article>
+    <article class="pub-card reveal review"
+             style="--i: 2"
+             data-category="review"
+             data-search="hope-net: mamba-guided hybrid omni-perceptual enhanced network for sperm detection j. li, w. sun, et al. ieee journal of biomedical and health informatics, major revision 中科院一区 if=6.8 major revision ">
+      <div class="pub-title">HOPE-Net: Mamba-Guided Hybrid Omni-Perceptual Enhanced Network for Sperm Detection</div>
+      <div class="pub-authors">J. Li, W. Sun, et al.</div>
+      <div class="pub-journal">IEEE Journal of Biomedical and Health Informatics, Major Revision</div>
+      <div class="pub-tags">
+        <span class="badge badge-yellow">中科院一区</span>
+        <span class="badge badge-yellow">IF=6.8</span>
+        <span class="badge badge-yellow">Major Revision</span>
+      </div>
+      <div class="pub-links">
+<button type="button" class="link-btn bibtex-toggle" aria-expanded="false" aria-controls="bib-hope2026">BibTeX</button>
+      </div>
+      <div class="bibtex-panel" id="bib-hope2026" hidden>
+        <button type="button" class="btn copy-bibtex" data-target="bib-code-hope2026" data-copied="已复制">复制</button>
+        <pre id="bib-code-hope2026">@article{li2026hope,
+  title = {HOPE-Net: Mamba-Guided Hybrid Omni-Perceptual Enhanced Network for Sperm Detection},
+  author = {J. Li, W. Sun, et al.},
+  journal = {IEEE Journal of Biomedical and Health Informatics, Major Revision},
+  year = {2026},
+}</pre>
+      </div>
+    </article>
+  </div>
+</section>
+<section class="pub-year-group" id="pub-year-2025" data-year="2025">
+  <h3 class="pub-year">2025</h3>
+  <div class="pub-list">
+    <article class="pub-card reveal"
+             style="--i: 0"
+             data-category="published"
+             data-search="fast high-fidelity fourier ptychographic microscopy via wavelet transform and linear attention w. sun†, j. li†, et al. laser &amp; photonics reviews, 2025, e01895 中科院一区top jcr q1 if=10 ">
+      <div class="pub-title"><a href="https://onlinelibrary.wiley.com/doi/10.1002/lpor.202501895" target="_blank" rel="noopener">Fast High-Fidelity Fourier Ptychographic Microscopy via Wavelet Transform and Linear Attention</a></div>
+      <div class="pub-authors">W. Sun†, J. Li†, et al.</div>
+      <div class="pub-journal">Laser &amp; Photonics Reviews, 2025, e01895</div>
+      <div class="pub-tags">
+        <span class="badge badge-blue">中科院一区Top</span>
+        <span class="badge badge-green">JCR Q1</span>
+        <span class="badge badge-blue">IF=10</span>
+      </div>
+      <div class="pub-links">
+<a href="https://onlinelibrary.wiley.com/doi/10.1002/lpor.202501895" target="_blank" rel="noopener">查看论文<span aria-hidden="true">↗</span></a><button type="button" class="link-btn bibtex-toggle" aria-expanded="false" aria-controls="bib-lpor2025">BibTeX</button>
+      </div>
+      <div class="bibtex-panel" id="bib-lpor2025" hidden>
+        <button type="button" class="btn copy-bibtex" data-target="bib-code-lpor2025" data-copied="已复制">复制</button>
+        <pre id="bib-code-lpor2025">@article{sun2025fast,
+  title = {Fast High-Fidelity Fourier Ptychographic Microscopy via Wavelet Transform and Linear Attention},
+  author = {W. Sun, J. Li, et al.},
+  journal = {Laser &amp; Photonics Reviews, 2025, e01895},
+  year = {2025},
+}</pre>
+      </div>
+    </article>
+    <article class="pub-card reveal"
+             style="--i: 1"
+             data-category="conference"
+             data-search="lada net: a linear attention domain adaptation network for ultrasound image reconstruction from single plane wave rf data j. li, w. sun, et al. 2025 ieee international ultrasonics symposium (ius), 2025 ieee ius 2025 student travel grant 口头汇报 ">
+      <div class="pub-title"><a href="https://ieeexplore.ieee.org/document/11201630" target="_blank" rel="noopener">LADA Net: A Linear Attention Domain Adaptation Network for Ultrasound Image Reconstruction from Single Plane Wave RF Data</a></div>
+      <div class="pub-authors">J. Li, W. Sun, et al.</div>
+      <div class="pub-journal">2025 IEEE International Ultrasonics Symposium (IUS), 2025</div>
+      <div class="pub-tags">
+        <span class="badge badge-gray">IEEE IUS 2025</span>
+        <span class="badge badge-green">Student Travel Grant</span>
+        <span class="badge badge-blue">口头汇报</span>
+      </div>
+      <div class="pub-links">
+<a href="https://ieeexplore.ieee.org/document/11201630" target="_blank" rel="noopener">查看论文<span aria-hidden="true">↗</span></a><button type="button" class="link-btn bibtex-toggle" aria-expanded="false" aria-controls="bib-lada2025">BibTeX</button>
+      </div>
+      <div class="bibtex-panel" id="bib-lada2025" hidden>
+        <button type="button" class="btn copy-bibtex" data-target="bib-code-lada2025" data-copied="已复制">复制</button>
+        <pre id="bib-code-lada2025">@inproceedings{li2025lada,
+  title = {LADA Net: A Linear Attention Domain Adaptation Network for Ultrasound Image Reconstruction from Single Plane Wave RF Data},
+  author = {J. Li, W. Sun, et al.},
+  booktitle = {2025 IEEE International Ultrasonics Symposium (IUS), 2025},
+  year = {2025},
+}</pre>
+      </div>
+    </article>
+    <article class="pub-card reveal"
+             style="--i: 2"
+             data-category="conference"
+             data-search="resolution enhancement in ultrasound localization microscopy using a super-resolution generative adversarial network y. xie, j. li, et al. 2025 ieee international ultrasonics symposium (ius), 2025 ieee ius 2025 ">
+      <div class="pub-title"><a href="https://ieeexplore.ieee.org/document/11201733" target="_blank" rel="noopener">Resolution Enhancement in Ultrasound Localization Microscopy using a Super-Resolution Generative Adversarial Network</a></div>
+      <div class="pub-authors">Y. Xie, J. Li, et al.</div>
+      <div class="pub-journal">2025 IEEE International Ultrasonics Symposium (IUS), 2025</div>
+      <div class="pub-tags">
+        <span class="badge badge-gray">IEEE IUS 2025</span>
+      </div>
+      <div class="pub-links">
+<a href="https://ieeexplore.ieee.org/document/11201733" target="_blank" rel="noopener">查看论文<span aria-hidden="true">↗</span></a><button type="button" class="link-btn bibtex-toggle" aria-expanded="false" aria-controls="bib-ulm2025">BibTeX</button>
+      </div>
+      <div class="bibtex-panel" id="bib-ulm2025" hidden>
+        <button type="button" class="btn copy-bibtex" data-target="bib-code-ulm2025" data-copied="已复制">复制</button>
+        <pre id="bib-code-ulm2025">@inproceedings{xie2025resolution,
+  title = {Resolution Enhancement in Ultrasound Localization Microscopy using a Super-Resolution Generative Adversarial Network},
+  author = {Y. Xie, J. Li, et al.},
+  booktitle = {2025 IEEE International Ultrasonics Symposium (IUS), 2025},
+  year = {2025},
+}</pre>
+      </div>
+    </article>
+  </div>
+</section>
+<section class="pub-year-group" id="pub-year-2024" data-year="2024">
+  <h3 class="pub-year">2024</h3>
+  <div class="pub-list">
+    <article class="pub-card reveal"
+             style="--i: 0"
+             data-category="conference"
+             data-search="high-quality plane-wave image reconstruction using the u2-net deep learning model j. li, w. sun, et al. 2024 ieee uffc-js, 2024, pp. 1-4 ieee uffc-js 2024 口头汇报 ">
+      <div class="pub-title"><a href="https://ieeexplore.ieee.org/document/10793723" target="_blank" rel="noopener">High-Quality Plane-Wave Image Reconstruction using the U2-Net Deep Learning Model</a></div>
+      <div class="pub-authors">J. Li, W. Sun, et al.</div>
+      <div class="pub-journal">2024 IEEE UFFC-JS, 2024, pp. 1-4</div>
+      <div class="pub-tags">
+        <span class="badge badge-gray">IEEE UFFC-JS 2024</span>
+        <span class="badge badge-blue">口头汇报</span>
+      </div>
+      <div class="pub-links">
+<a href="https://ieeexplore.ieee.org/document/10793723" target="_blank" rel="noopener">查看论文<span aria-hidden="true">↗</span></a><button type="button" class="link-btn bibtex-toggle" aria-expanded="false" aria-controls="bib-u2net2024">BibTeX</button>
+      </div>
+      <div class="bibtex-panel" id="bib-u2net2024" hidden>
+        <button type="button" class="btn copy-bibtex" data-target="bib-code-u2net2024" data-copied="已复制">复制</button>
+        <pre id="bib-code-u2net2024">@inproceedings{li2024high,
+  title = {High-Quality Plane-Wave Image Reconstruction using the U2-Net Deep Learning Model},
+  author = {J. Li, W. Sun, et al.},
+  booktitle = {2024 IEEE UFFC-JS, 2024, pp. 1-4},
+  year = {2024},
+}</pre>
+      </div>
+    </article>
+  </div>
+</section>
 </main>
 <footer class="footer">
   <div class="container">

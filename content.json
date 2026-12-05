@@ -92,6 +92,26 @@
       "zh": "会议论文",
       "en": "Conference"
     },
+    "pub.search.placeholder": {
+      "zh": "搜索标题、作者或期刊",
+      "en": "Search title, author or venue"
+    },
+    "pub.search.count": {
+      "zh": "共 {n} 篇",
+      "en": "{n} papers"
+    },
+    "pub.search.empty": {
+      "zh": "没有匹配的论文",
+      "en": "No matching papers"
+    },
+    "pub.bibtex.copy": {
+      "zh": "复制",
+      "en": "Copy"
+    },
+    "pub.bibtex.copied": {
+      "zh": "已复制",
+      "en": "Copied"
+    },
     "research.title": {
       "zh": "研究项目",
       "en": "Research Projects"

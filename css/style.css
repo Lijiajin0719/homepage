@@ -739,3 +739,55 @@ section[id^="sec-"] + section[id^="sec-"] { margin-top: var(--space-8); }
 
 /* 13.6 页大标题与正文之间留出更清楚的呼吸 */
 .main-content .section-title { margin-bottom: var(--space-3); }
+
+/* =========================================================
+   14. 论文检索、年份分组与 BibTeX
+   ========================================================= */
+
+/* 14.1 检索工具条 */
+.pub-toolbar { display: flex; align-items: center; gap: var(--space-4); margin-bottom: var(--space-4); flex-wrap: wrap; }
+.pub-search {
+  flex: 1 1 280px; max-width: 420px; height: 40px; padding: 0 var(--space-4);
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--panel); color: var(--text); font: inherit; font-size: var(--fs-sm);
+  /* Safari 的 search 框默认带圆角内阴影，会盖住上面的边框与圆角 */
+  -webkit-appearance: none; appearance: none;
+}
+.pub-search::placeholder { color: var(--muted); }
+.pub-search:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 3px var(--accent-soft); }
+/* 键盘聚焦回到全局的实心轮廓：accent-soft 光圈太淡，不能独自承担焦点指示 */
+.pub-search:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pub-count { margin: 0; color: var(--muted); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+
+/* 14.2 年份分组 */
+.pub-year-group { margin-bottom: var(--space-6); }
+.pub-year-group[hidden] { display: none; }
+.pub-year {
+  font-size: var(--fs-sm); font-weight: 700; letter-spacing: 0.08em;
+  color: var(--muted); margin-bottom: var(--space-3);
+  display: flex; align-items: center; gap: var(--space-3);
+}
+.pub-year::after { content: ""; flex: 1; height: 1px; background: var(--border); }
+
+/* 14.3 BibTeX 展开按钮（长得像链接，但仍是 button） */
+.link-btn {
+  padding: 0; border: none; background: none; color: var(--accent);
+  font: inherit; font-size: var(--fs-sm); cursor: pointer; text-decoration: none;
+}
+.link-btn:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* 14.4 BibTeX 面板 */
+.bibtex-panel {
+  margin-top: var(--space-3); padding: var(--space-3);
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--panel-2);
+}
+.bibtex-panel pre {
+  margin: var(--space-3) 0 0; overflow-x: auto; white-space: pre;
+  font-size: var(--fs-xs); line-height: 1.6; color: var(--text);
+}
+
+/* 14.5 打印时检索工具条没有意义（分类按钮已有第 11 节的打印规则） */
+@media print {
+  .pub-toolbar { display: none; }
+}

@@ -56,8 +56,9 @@
     apply(current());
 
     // Follow the OS only while the user has not picked a theme explicitly.
-    // 监听器注册本身可能抛 TypeError（旧引擎没有 addEventListener），
-    // 不捕获会中断整个 DOMContentLoaded 处理器，导航与筛选全部失效。
+    // Registering the listener itself can throw a TypeError on old engines
+    // (no addEventListener); an uncaught throw would abort the whole
+    // DOMContentLoaded handler, killing navigation and filtering alike.
     try {
       window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () {
         if (current() === 'system') apply('system');
@@ -144,13 +145,24 @@
     });
   }
 
-  /* ---------- Publication filter (FLIP) ---------- */
+  /* ---------- Publication filter + search (FLIP) ---------- */
+  // Category buttons and the search box share one writer: a single refresh()
+  // owns card.hidden, the result count, the empty year groups and the FLIP.
   function initPubFilter() {
     var buttons = Array.prototype.slice.call(document.querySelectorAll('.filter-tag[data-filter]'));
     var cards = Array.prototype.slice.call(document.querySelectorAll('.pub-card[data-category]'));
     if (!buttons.length || !cards.length) return;
 
-    function apply(filter) {
+    var groups = Array.prototype.slice.call(document.querySelectorAll('.pub-year-group'));
+    var input = document.getElementById('pub-search');
+    var count = document.getElementById('pub-count');
+    var tplCount = count ? (count.getAttribute('data-tpl-count') || '') : '';
+    var tplEmpty = count ? (count.getAttribute('data-tpl-empty') || '') : '';
+    var activeFilter = 'all';
+
+    function refresh() {
+      var query = input ? input.value.trim().toLowerCase() : '';
+
       // FLIP: measure the current layout first, then hide/show, then
       // animate each surviving card from its old offset back to zero.
       // Cancel in-flight FLIP animations first: a running transform offset
@@ -165,10 +177,27 @@
         first.set(card, card.getBoundingClientRect());
       });
 
+      var visible = 0;
       cards.forEach(function (card) {
-        var match = filter === 'all' || card.dataset.category === filter;
-        card.hidden = !match;
+        var matchFilter = activeFilter === 'all' || card.dataset.category === activeFilter;
+        var matchQuery = !query || (card.dataset.search || '').indexOf(query) !== -1;
+        card.hidden = !(matchFilter && matchQuery);
+        if (!card.hidden) visible += 1;
       });
+
+      // A year group disappears with its last surviving card.
+      groups.forEach(function (group) {
+        var inner = group.querySelectorAll('.pub-card');
+        var hasVisible = false;
+        for (var i = 0; i < inner.length; i += 1) {
+          if (!inner[i].hidden) { hasVisible = true; break; }
+        }
+        group.hidden = !hasVisible;
+      });
+
+      if (count) {
+        count.textContent = visible ? tplCount.replace('{n}', String(visible)) : tplEmpty;
+      }
 
       if (reduceMotion || typeof cards[0].animate !== 'function') return;
 
@@ -198,7 +227,45 @@
           b.classList.toggle('active', b === btn);
           b.setAttribute('aria-pressed', String(b === btn));
         });
-        apply(filter);
+        activeFilter = filter;
+        refresh();
+      });
+    });
+
+    if (input) {
+      var timer = null;
+      input.addEventListener('input', function () {
+        clearTimeout(timer);
+        timer = setTimeout(refresh, 180);
+      });
+    }
+
+    // Run once so the count and the empty state never depend on the user.
+    refresh();
+  }
+
+  /* ---------- BibTeX panels ---------- */
+  function initBibtex() {
+    document.querySelectorAll('.bibtex-toggle').forEach(function (toggle) {
+      toggle.addEventListener('click', function () {
+        var panel = document.getElementById(toggle.getAttribute('aria-controls'));
+        if (!panel) return;
+        var open = panel.hidden;
+        panel.hidden = !open;
+        toggle.setAttribute('aria-expanded', String(open));
+      });
+    });
+
+    document.querySelectorAll('.copy-bibtex').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var pre = document.getElementById(btn.getAttribute('data-target'));
+        if (!pre || typeof navigator === 'undefined' || !navigator.clipboard) return;
+        var original = btn.textContent;
+        var copied = btn.getAttribute('data-copied') || original;
+        navigator.clipboard.writeText(pre.textContent).then(function () {
+          btn.textContent = copied;
+          setTimeout(function () { btn.textContent = original; }, 1600);
+        });
       });
     });
   }
@@ -221,7 +288,8 @@
     if (!nav || !('IntersectionObserver' in window)) return;
     var links = Array.prototype.slice.call(nav.querySelectorAll('a'));
 
-    // 吸顶时收拢：只在该宽度下确实是 sticky 才启用（窄屏 CSS 会把它放平）。
+    // Only track the "stuck" state where the nav really is sticky at this
+    // width (the narrow-screen CSS flattens it back to static).
     if (window.getComputedStyle(nav).position === 'sticky') {
       var stuckTop = parseFloat(window.getComputedStyle(nav).top) || 0;
       var ticking = false;
@@ -267,6 +335,7 @@
     initReveal();
     initCounters();
     initPubFilter();
+    initBibtex();
     initCardGlow();
     initSectionSpy();
     // Boot flag read by the inline <head> script: if it is still unset after
