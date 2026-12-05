@@ -12,6 +12,7 @@ import mimetypes
 import os
 import re
 import secrets
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -131,6 +132,16 @@ def create_app(root: Path) -> Flask:
         for old in files[:-BACKUP_KEEP]:
             old.unlink()
         return name
+
+    def _build_fresh() -> bool:
+        """/api/status 与 /api/publish/preview 共用的构建新鲜度判定。"""
+        if not (stamp_file.exists() and content_file.exists()):
+            return False
+        try:
+            recorded = json.loads(stamp_file.read_text(encoding="utf-8")).get("content_sha256")
+        except (OSError, ValueError):
+            return False
+        return recorded == _content_sha()
 
     @app.get("/api/content")
     def api_get_content():
@@ -256,6 +267,120 @@ def create_app(root: Path) -> Flask:
                             "message": f"图片仍被内容引用，不能删除：{'、'.join(refs)}"}), 409
         target.unlink()
         return jsonify({"status": "ok"})
+
+    # ---------- git（Ruling 41：按 Step 3 的闭包实现，Interfaces 段作废）----------
+    def run_git(*args: str) -> tuple[int, str, str]:
+        proc = subprocess.run(["git", *args], cwd=root, capture_output=True, text=True,
+                              encoding="utf-8", errors="replace")
+        # 只去尾部空白：简报的 .strip() 会吃掉 `git status --porcelain` 行首的
+        # 状态码空格（" M content.json" → "M content.json"），让 line[3:] 少切一个
+        # 字符，变成 "ontent.json"。
+        return proc.returncode, proc.stdout.rstrip(), proc.stderr.strip()
+
+    def _remote_url() -> str:
+        code, out, _ = run_git("remote", "get-url", "origin")
+        return out if code == 0 else ""
+
+    def _current_branch() -> str:
+        code, out, _ = run_git("rev-parse", "--abbrev-ref", "HEAD")
+        if code != 0 or not out or out == "HEAD":  # 空仓库或游离 HEAD
+            return ""
+        return out
+
+    @app.get("/api/status")
+    def api_status():
+        _, out, _ = run_git("status", "--porcelain")
+        files = [line for line in out.splitlines() if line]
+        remote = _remote_url()
+        return jsonify({
+            "status": "ok",
+            "files": files,
+            "remote": remote,
+            "remote_has_credentials": bool(CREDENTIAL_RE.match(remote)),
+            "build_fresh": _build_fresh(),
+        })
+
+    @app.post("/api/publish/preview")
+    def api_publish_preview():
+        _, out, _ = run_git("status", "--porcelain")
+        files = [line[3:] for line in out.splitlines() if line]
+        _, diff, _ = run_git("diff", "--stat")
+        # Ruling 38：额外带上 build_fresh，前端据此提示「先构建再发布」。
+        return jsonify({"status": "ok", "files": files, "diff_stat": diff,
+                        "build_fresh": _build_fresh()})
+
+    @app.post("/api/publish")
+    def api_publish():
+        # ① 没有 origin
+        remote = _remote_url()
+        if not remote:
+            return jsonify({"status": "error", "message": "没有配置 origin 远程仓库"}), 400
+        # ② 远程地址内嵌凭据
+        if CREDENTIAL_RE.match(remote):
+            return jsonify({"status": "error",
+                            "message": "远程地址内嵌了凭据，请改用 SSH 或凭据管理器后再发布"}), 400
+        # ③ Ruling 38：任何 git 动作之前先构建 + 校验，否则会把过期的 HTML 推上线。
+        content = _read()
+        render_site(root, content)
+        (root / "sitemap.xml").write_text(sitemap_xml(content), encoding="utf-8")
+        (root / "robots.txt").write_text(robots_txt(content), encoding="utf-8")
+        stamp_file.write_text(json.dumps({"content_sha256": _content_sha()}), encoding="utf-8")
+        report = check_site(root, content)
+        if report.errors:
+            return jsonify({"status": "error", "errors": report.errors,
+                            "warnings": report.warnings,
+                            "message": "构建校验未通过，未提交也未推送，请先修复后重试"}), 400
+
+        # Ruling 39：发布用当前分支，不写死 main。
+        branch = _current_branch()
+        if not branch:
+            return jsonify({"status": "error",
+                            "message": "无法确定当前分支，请先检出分支后再发布"}), 400
+
+        steps: list[dict] = []
+
+        def step(name: str, *args: str) -> bool:
+            code, out, err = run_git(*args)
+            steps.append({"step": name, "code": code, "stdout": out, "stderr": err})
+            return code == 0
+
+        if not step("fetch", "fetch", "origin"):
+            return jsonify({"status": "error", "steps": steps,
+                            "message": "fetch 失败，请检查网络与凭据"}), 500
+
+        # 本地新分支还没有 origin/<branch>：跳过 rebase，也跳过「没有改动」判断。
+        has_upstream = run_git("rev-parse", "--verify", "--quiet",
+                               f"origin/{branch}")[0] == 0
+
+        _, porcelain, _ = run_git("status", "--porcelain")
+        dirty = bool(porcelain.strip())
+        if dirty:
+            step("add", "add", "-A")
+            if not step("commit", "commit", "-m", "内容更新 - 后台发布"):
+                return jsonify({"status": "error", "steps": steps, "message": "提交失败"}), 500
+        else:
+            ahead = "1"
+            if has_upstream:
+                _, ahead, _ = run_git("rev-list", "--count", f"origin/{branch}..HEAD")
+            if ahead.strip() == "0":
+                return jsonify({"status": "ok", "steps": steps,
+                                "message": "没有需要发布的改动"})
+            steps.append({"step": "commit", "code": 0,
+                          "stdout": "工作区干净，跳过提交", "stderr": ""})
+
+        if has_upstream and not step("rebase", "rebase", f"origin/{branch}"):
+            run_git("rebase", "--abort")
+            _, conflicts, _ = run_git("diff", "--name-only", "--diff-filter=U")
+            return jsonify({"status": "error", "steps": steps,
+                            "conflicts": [c for c in conflicts.splitlines() if c],
+                            "message": "与远程冲突，已放弃变基并恢复原状，请先手动处理冲突"}), 409
+
+        if not step("push", "push", "-u", "origin", branch):
+            return jsonify({"status": "error", "steps": steps,
+                            "message": "推送被拒绝，请查看步骤日志"}), 500
+
+        return jsonify({"status": "ok", "steps": steps,
+                        "message": "已发布，GitHub Pages 约需 1–2 分钟生效"})
 
     # ---------- 静态 ----------
     @app.get("/")
