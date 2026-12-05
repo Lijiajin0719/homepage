@@ -211,6 +211,9 @@
       const lines = [];
       if (failure) lines.push(`发布失败（HTTP ${failure.status || '?'}）：${failure.message}`);
       if (data && data.message) lines.push(data.message);
+      if (data && Array.isArray(data.warnings)) {
+        data.warnings.forEach((w) => lines.push(`注意：${w}`));
+      }
       if (data && Array.isArray(data.steps)) {
         data.steps.forEach((step) => {
           lines.push('', `[${step.step}] exit=${step.code}`);

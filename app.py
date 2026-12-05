@@ -399,6 +399,10 @@ def create_app(root: Path) -> Flask:
         if not branch:
             return jsonify({"status": "error",
                             "message": "无法确定当前分支，请先检出分支后再发布"}), 400
+        # GitHub Pages 只认默认分支：在别的分支上发布能成功，但线上不会更新。
+        if branch != "main":
+            warnings.append(
+                f"当前分支是 {branch}，不是 main；推送会成功，但 GitHub Pages 只在 main 上生效")
 
         steps: list[dict] = []
 
