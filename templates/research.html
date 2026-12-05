@@ -16,7 +16,7 @@
 <section id="sec-{{ group.grouper }}">
   <h3>{{ pick(group.list[0].section_title, lang) }}</h3>
   {% for item in group.list %}
-  <article class="project card reveal{% if not item.image %} project-text-only{% endif %}" id="{{ item.id }}" style="--i: {{ loop.index0 }}; margin-bottom: var(--space-5);">
+  <article class="project card reveal{% if not item.image %} project-text-only{% endif %}" id="{{ item.id }}" style="--i: {{ loop.index0 }};">
     {% if item.image %}
     <div class="project-image">
       <img src="{{ base }}{{ item.image }}" alt="{{ pick(item.title, lang) }}" loading="lazy">

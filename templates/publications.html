@@ -5,8 +5,10 @@
 {% block content %}
 <h2 class="section-title">{{ t('pub.title') }}</h2>
 <p class="section-subtitle" id="pub-summary">
-  {{ content.publications | selectattr('category', 'in', ['published', 'conference']) | list | length }}
+  {{ content.publications | selectattr('category', 'equalto', 'published') | list | length }}
   {{ t('pub.filter.published') }} ·
+  {{ content.publications | selectattr('category', 'equalto', 'conference') | list | length }}
+  {{ t('pub.filter.conference') }} ·
   {{ content.publications | selectattr('category', 'equalto', 'review') | list | length }}
   {{ t('pub.filter.revision') }}
 </p>

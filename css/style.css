@@ -480,3 +480,26 @@ code, pre { font-family: var(--font-mono); font-size: 0.92em; }
   .js .reveal { opacity: 1; }
   .js .reveal.in { animation: none; }
 }
+
+/* =========================================================
+   9.5 版式收尾（T4 审查发现）
+   ========================================================= */
+/* 研究页吸顶导航会挡住锚点目标：scroll-padding-top 是 80px，
+   而吸顶条钉在 76px、本身约 58px 高，点导航后标题正好被压在条下面。 */
+section[id^="sec-"] { scroll-margin-top: var(--space-8); }
+
+/* 窄屏下同样的吸顶条换成四行、能吃掉 40% 视口，干脆放平。 */
+@media (max-width: 767px) {
+  .project-nav { position: static; }
+}
+
+/* 研究条目之间的间距改用相邻兄弟选择器，模板里不再写行内 margin。 */
+.project { margin-bottom: var(--space-5); }
+.project:last-child { margin-bottom: 0; }
+
+/* 英文段落标签以冒号结尾且与正文直接相连，会渲染成 "Background:Fourier…"；
+   中文「背景：」也适用。 */
+.project-para .para-label { margin-right: 0.35em; }
+
+/* 成果页 4 张卡在 1072px 内容区里按 280px 最小宽排成 3+1，改成 240px 正好一行四张。 */
+.achievements-grid { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
