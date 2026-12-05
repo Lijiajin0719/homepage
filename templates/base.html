@@ -82,7 +82,39 @@
   </div>
 </nav>
 <main class="container{% block main_class %}{% endblock %}">{% block content %}{% endblock %}</main>
-<footer class="footer"><div class="container"><p>{{ t('footer.text') }}</p></div></footer>
+<footer class="footer">
+  <div class="container">
+    <p>{{ t('footer.text') }}</p>
+    <div class="footer-links">
+      {% for link in content.profile.links %}
+      <a href="{{ link.url }}" target="_blank" rel="noopener">{{ link.label }}</a>
+      {% endfor %}
+    </div>
+    {% if site.counter.show_total and site.counter.endpoint %}
+    <p class="footer-counter"><span id="gc-total" hidden></span></p>
+    {% endif %}
+  </div>
+  {% if site.counter.endpoint %}
+  <script data-goatcounter="{{ site.counter.endpoint }}" async src="{{ base }}js/vendor/goatcounter.js"></script>
+  <script>
+  (function () {
+    // The beacon above counts this pageview. This block only fills in the
+    // accumulated total; TOTAL.json is derived from the configured endpoint,
+    // so no third-party host is contacted.
+    var endpoint = {{ site.counter.endpoint | tojson }};
+    fetch(endpoint.replace(/\/count$/, '') + '/counter/TOTAL.json')
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        var el = document.getElementById('gc-total');
+        if (!el || !d || !d.count) return;
+        el.textContent = {{ t('footer.counter') | tojson }}.replace('{n}', d.count);
+        el.hidden = false;
+      })
+      .catch(function () {});
+  })();
+  </script>
+  {% endif %}
+</footer>
 <script src="{{ base }}js/main.js"></script>
 </body>
 </html>

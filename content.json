@@ -208,6 +208,10 @@
       "zh": "© 2026 李佳津. All rights reserved.",
       "en": "© 2026 Jiajin Li. All rights reserved."
     },
+    "footer.counter": {
+      "zh": "累计访问 {n} 次",
+      "en": "{n} total visits"
+    },
     "stat.papers": {
       "zh": "学术论文",
       "en": "Publications"
