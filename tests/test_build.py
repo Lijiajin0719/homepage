@@ -83,8 +83,8 @@ def test_each_page_has_its_own_title_and_matching_og_title(tmp_path):
         assert titles[f"en/{rel}"].endswith(" · Jiajin Li"), titles[f"en/{rel}"]
 
 
-def test_counter_is_absent_when_endpoint_is_empty(tmp_path):
-    """端点为空时不得出现任何计数痕迹：脚本、总数占位、内联填充代码都不行。"""
+def test_counter_hides_goatcounter_when_endpoint_is_empty(tmp_path):
+    """端点为空时用 hits.sh 徽章兜底：不出现 GoatCounter 的脚本与占位。"""
     content = load_content(ROOT / "content.json")
     assert content["site"]["counter"]["endpoint"] == ""
     render_site(tmp_path, content)
@@ -93,7 +93,16 @@ def test_counter_is_absent_when_endpoint_is_empty(tmp_path):
             html = (tmp_path / rel).read_text(encoding="utf-8")
             assert "goatcounter" not in html, rel
             assert "gc-total" not in html, rel
-            assert "footer-counter" not in html, rel
+            assert "hits.sh/" in html, rel
+
+
+def test_counter_hidden_when_show_total_off(tmp_path):
+    content = load_content(ROOT / "content.json")
+    content["site"]["counter"]["show_total"] = False
+    render_site(tmp_path, content)
+    html = (tmp_path / "index.html").read_text(encoding="utf-8")
+    assert "footer-counter" not in html
+    assert "hits.sh/" not in html
 
 
 def test_counter_renders_local_script_when_endpoint_is_set(tmp_path):

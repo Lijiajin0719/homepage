@@ -1,10 +1,19 @@
 {
   "site": {
     "url": "https://lijiajin0719.github.io/homepage/",
+    "typography": {
+      "cardTitle": 17,
+      "cardBody": 15
+    },
     "counter": {
-      "provider": "goatcounter",
+      "provider": "hits",
       "endpoint": "",
-      "show_total": true
+      "show_total": true,
+      "hits_path": "github.com/lijiajin0719/homepage",
+      "hits_label": {
+        "zh": "浏览",
+        "en": "visits"
+      }
     }
   },
   "ui": {

@@ -145,6 +145,13 @@ def validate(content: dict) -> list[str]:
         _check_url(errors, "site.url", site.get("url"))
         if not site.get("url"):
             errors.append("site.url 不能为空：sitemap 与 canonical 都依赖它")
+        # 站点字号：首页卡片的标题与正文，范围限制住免得填出离谱的值。
+        typo = site.get("typography")
+        if isinstance(typo, dict):
+            for key, lo, hi in (("cardTitle", 12, 28), ("cardBody", 12, 22)):
+                val = typo.get(key)
+                if not isinstance(val, int) or not (lo <= val <= hi):
+                    errors.append(f"site.typography.{key} 必须是 {lo}–{hi} 的整数")
         counter = site.get("counter")
         if isinstance(counter, dict):
             endpoint = counter.get("endpoint")
@@ -156,6 +163,10 @@ def validate(content: dict) -> list[str]:
             if (scheme and scheme.group(1).lower() in ALLOWED_URL_SCHEMES
                     and not endpoint.endswith("/count")):
                 errors.append("site.counter.endpoint 必须以 /count 结尾")
+            # hits.sh 的路径直接拼进 <img src>，只允许 URL 安全字符。
+            hits_path = counter.get("hits_path")
+            if hits_path and not re.fullmatch(r"[A-Za-z0-9._/-]+", str(hits_path)):
+                errors.append("site.counter.hits_path 只能包含字母、数字与 . _ / -")
 
     links = prof.get("links")
     if isinstance(links, list):

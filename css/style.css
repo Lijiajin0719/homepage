@@ -924,3 +924,16 @@ section[id^="sec-"] + section[id^="sec-"] { margin-top: var(--space-8); }
   font-size: 13px;
   border-radius: calc(var(--radius-lg) - var(--space-2));
 }
+
+/* =========================================================
+   18. 可配置字号与页脚计数徽章
+   ========================================================= */
+/* 卡片标题与正文的字号来自 content.json 的 site.typography，
+   base.html 把它们注入成 --card-title-size / --card-body-size。 */
+.card h2 { font-size: var(--card-title-size, var(--fs-lg)); }
+.content-card-text { font-size: var(--card-body-size, var(--fs-md)); }
+.timeline-title { font-size: var(--card-body-size, var(--fs-base)); }
+
+.footer-counter { margin: 0; line-height: 0; }
+.hit-badge { height: 20px; width: auto; opacity: 0.85; transition: opacity 0.2s var(--ease-out); }
+.hit-badge:hover { opacity: 1; }

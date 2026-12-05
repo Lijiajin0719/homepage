@@ -15,6 +15,7 @@
   <meta property="og:description" content="{{ pick(content.profile.statement, lang) }}">
   <meta property="og:url" content="{{ site.url.rstrip('/') }}/{{ 'en/' if lang == 'en' else '' }}{{ page }}">
   <link rel="stylesheet" href="{{ base }}css/style.css">
+  <style>:root{--card-title-size:{{ site.typography.cardTitle }}px;--card-body-size:{{ site.typography.cardBody }}px}</style>
   {% block head_extra %}{% endblock %}
   <script type="application/ld+json">{{ jsonld | safe }}</script>
   <script>
@@ -94,6 +95,10 @@
     </div>
     {% if site.counter.show_total and site.counter.endpoint %}
     <p class="footer-counter" hidden><span id="gc-total"></span></p>
+    {% elif site.counter.show_total and site.counter.provider == 'hits' and site.counter.hits_path %}
+    <p class="footer-counter"><img class="hit-badge" loading="lazy" height="20"
+      src="https://hits.sh/{{ site.counter.hits_path }}.svg?label={{ pick(site.counter.hits_label, lang) | urlencode }}&amp;labelColor=5b6672&amp;color=2b6cb0"
+      alt="{{ pick(site.counter.hits_label, lang) }}"></p>
     {% endif %}
   </div>
   {% if site.counter.endpoint %}
