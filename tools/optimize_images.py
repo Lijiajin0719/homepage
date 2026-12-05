@@ -19,14 +19,19 @@
     python tools/optimize_images.py                 # 只压 content.json 引用的图（立即执行）
     python tools/optimize_images.py --all --yes     # 压 assets/images 下全部文件（不可逆、有损）
     python tools/optimize_images.py --all           # 只打印计划并 exit 1，不写任何文件
-    python tools/optimize_images.py --all --dry-run # 只打印计划并 exit 0，不写任何文件
+    python tools/optimize_images.py --all --dry-run # 只打印计划，不写任何文件；
+                                                    # 全部可处理时 exit 0，有文件「处理会失败」时 exit 1
 
 A2：`--all` 是不可逆的有损批量重写，所以必须显式给 `--yes` 才执行；单独给 `--all`
 只会打印计划并以 exit 1 结束。不用 `input()` 交互确认——脚本可能被非交互调用，会挂住。
+
+A5：解析器用 ``allow_abbrev=False``。默认的缩写匹配会把 `--a --y` 当成 `--all --yes`，
+绕过 A2 的确认闸门直接执行不可逆重写，所以必须关掉。
 """
 from __future__ import annotations
 
 import argparse
+import contextlib
 import io
 import json
 import os
@@ -143,6 +148,21 @@ def _load_prepared(path: Path, fmt: str) -> tuple[Image.Image, tuple[int, int]]:
     return _prepare_mode(img, fmt), size_before
 
 
+def _verify_encoded(source: Path | io.BytesIO) -> tuple[int, int]:
+    """重新打开已编码的产物并**真正解码**，确认可读且像素尺寸为正；返回解码后的尺寸。
+
+    A5：写盘路径（``_recompress``）与计划路径（``_predict_size``）共用这一步。
+    计划阶段如果不做这个校验，``--dry-run`` 就会对一张「真跑会判 error」的图预测
+    ``will_write=True``——预测错了等于没预测。失败抛异常。
+    """
+    with Image.open(source) as check:
+        check.load()
+        size = check.size
+        if size[0] <= 0 or size[1] <= 0:
+            raise ValueError(f"临时文件尺寸非法：{size}")
+    return size
+
+
 def _recompress(
     path: Path, tmp: Path, fmt: str, save_kwargs: dict[str, object]
 ) -> tuple[tuple[int, int], tuple[int, int], int]:
@@ -152,11 +172,7 @@ def _recompress(
     img.save(tmp, format=fmt, **save_kwargs)
 
     # 验证：重新打开并真正解码，确认可读且尺寸为正。
-    with Image.open(tmp) as check:
-        check.load()
-        size_after = check.size
-        if size_after[0] <= 0 or size_after[1] <= 0:
-            raise ValueError(f"临时文件尺寸非法：{size_after}")
+    size_after = _verify_encoded(tmp)
 
     return size_before, size_after, tmp.stat().st_size
 
@@ -166,11 +182,14 @@ def _predict_size(path: Path, fmt: str, save_kwargs: dict[str, object]) -> int:
 
     A2 的计划阶段用它算「预计从多少字节到多少字节」，所以 dry-run 不会在
     assets/images 里留下任何痕迹（连临时文件都没有）。
+    A5：与 ``_recompress`` 一样对编码产物做重开解码校验，保证预测与真跑同尺。
     """
     img, _ = _load_prepared(path, fmt)
     buf = io.BytesIO()
     img.save(buf, format=fmt, **save_kwargs)
-    return len(buf.getvalue())
+    data = buf.getvalue()
+    _verify_encoded(io.BytesIO(data))
+    return len(data)
 
 
 def optimize(path: Path) -> Result:
@@ -214,7 +233,16 @@ def optimize(path: Path) -> Result:
         # assets/images/x.jpg.tmp 留在仓库里，随后被发布流程的 `git add -A` 提交。
         # os.replace 成功后 tmp 已不存在（tmp 与 path 是两个不同路径），
         # missing_ok=True 让这一步对成功路径无害，绝不会误删目标文件。
-        tmp.unlink(missing_ok=True)
+        #
+        # A5：但这一步自己也可能抛 OSError——Windows 上临时文件常被杀毒软件 /
+        # 索引服务锁住，unlink 会抛 PermissionError。finally 里抛出的异常会
+        # **顶替掉**正在传播的原始异常：用户按 Ctrl-C 看到的会是 PermissionError
+        # 而不是 KeyboardInterrupt，调用方再也认不出「用户中断」。清理是尽力而为，
+        # 绝不能取代原始异常，所以整个 unlink 包进 contextlib.suppress(OSError)。
+        # （PermissionError 与 FileNotFoundError 都是 OSError 子类；
+        #   missing_ok=True 本就覆盖「文件已不存在」这一支。）
+        with contextlib.suppress(OSError):
+            tmp.unlink(missing_ok=True)
 
 
 def report(result: Result) -> None:
@@ -240,6 +268,10 @@ class PlanItem:
     after: int
     note: str
     will_write: bool
+    # A5：真跑会判 status="error" 的文件（编码产物重开解码失败）。
+    # 单独成字段而不是靠 note 里的「处理会失败」字样做子串匹配，
+    # dry-run 的退出码才判得稳。
+    will_fail: bool = False
 
 
 def plan_item(path: Path) -> PlanItem:
@@ -259,9 +291,17 @@ def plan_item(path: Path) -> PlanItem:
     try:
         after = _predict_size(path, fmt, save_kwargs)
     except Unsupported as exc:
+        # 真跑也是 skip（不是失败），所以 will_fail 保持 False。
         return PlanItem(path, before, before, str(exc), False)
     except Exception as exc:  # noqa: BLE001 —— 计划阶段同样不能因坏图而崩掉
-        return PlanItem(path, before, before, f"处理会失败：{type(exc).__name__}: {exc}", False)
+        return PlanItem(
+            path,
+            before,
+            before,
+            f"处理会失败：{type(exc).__name__}: {exc}",
+            False,
+            will_fail=True,
+        )
 
     if after * MIN_GAIN_DEN > before * MIN_GAIN_NUM:
         return PlanItem(
@@ -303,6 +343,10 @@ def _parse_args(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         prog="optimize_images.py",
         description="压缩 assets/images 下的图片（默认只处理 content.json 引用到的图片）。",
+        # A5：allow_abbrev 默认 True，会把 `--a` / `--al` 当成 `--all`、`--y` 当成
+        # `--yes`，于是 `--a --y` 就能绕过 A2 的确认闸门跑完整的不可逆有损重写。
+        # 参数必须写全称。
+        allow_abbrev=False,
     )
     parser.add_argument(
         "--all", action="store_true",
@@ -310,7 +354,7 @@ def _parse_args(argv: list[str]) -> argparse.Namespace:
     )
     parser.add_argument(
         "--dry-run", action="store_true",
-        help="只打印计划，不写任何文件，exit 0",
+        help="只打印计划，不写任何文件；全部可处理时 exit 0，有文件会失败时 exit 1",
     )
     parser.add_argument(
         "--yes", action="store_true",
@@ -346,6 +390,7 @@ def main(argv: list[str] | None = None) -> int:
         for item in items:
             report_plan(item)
         writes = sum(1 for item in items if item.will_write)
+        will_fail = sum(1 for item in items if item.will_fail)
         total_before = sum(item.before for item in items)
         total_after = sum(item.after for item in items)
         print(
@@ -354,6 +399,11 @@ def main(argv: list[str] | None = None) -> int:
         )
         if args.dry_run:
             print("--dry-run：未写入任何文件。")
+            if will_fail:
+                # A5：dry-run 的退出码必须能预判真跑的退出码，否则脚本化调用方
+                # 拿到 exit 0 却会在真跑时拿到 exit 1。仍然不写任何文件。
+                print(f"有 {will_fail} 个文件处理会失败（真跑会保留原图并 exit 1）")
+                return 1
             return 0
         print("这是不可逆的有损重写，确认请加 --yes（本次未写入任何文件）。")
         return 1
