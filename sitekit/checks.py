@@ -1,21 +1,33 @@
-"""构建后校验：英文页 CJK、资源存在性、本地链接、缺失翻译、ui 键完整性。"""
+"""构建后校验：产物完整性、英文页 CJK、资源存在性、本地链接、缺失翻译、ui 键完整性。"""
 from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from sitekit.content import missing_translations
+from sitekit.content import CJK_RE, missing_translations
+from sitekit.render import LANG_DIRS, PAGES, templates_dir
 
-CJK = re.compile(r"[\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef\u3000-\u303f]")
-ATTR = re.compile(r'(?:href|src)="([^"]+)"')
-SKIP_PREFIX = ("http://", "https://", "mailto:", "tel:", "#", "data:", "//")
+# HTML 注释里的引用不是真链接（例如 <!-- <img src="commented-out.png"> -->），
+# 解析属性前必须先剥离，否则会误报。
+HTML_COMMENT = re.compile(r"<!--.*?-->", re.DOTALL)
+
+# href/src 的三种写法都要覆盖：双引号、单引号、无引号。
+ATTR = re.compile(
+    r"""(?:href|src)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))""",
+    re.IGNORECASE,
+)
+
+# 外链与伪协议：不参与本地存在性校验。比较前统一转小写。
+SKIP_PREFIX = (
+    "http://", "https://", "//",
+    "mailto:", "tel:", "sms:",
+    "javascript:", "vbscript:", "data:", "about:",
+    "#",
+)
 
 # 模板里的 t('key') / t("key") 调用
 UI_KEY_CALL = re.compile(r"""\bt\(\s*(['"])([^'"]+)\1""")
-
-# root 下没有 templates/ 时（测试用的 tmp_path）回退到仓库模板。
-REPO_TEMPLATES = Path(__file__).resolve().parent.parent / "templates"
 
 
 @dataclass
@@ -32,12 +44,29 @@ class CheckReport:
 
 
 def _local_refs(html: str) -> list[str]:
-    return [m for m in ATTR.findall(html) if not m.startswith(SKIP_PREFIX)]
+    """取出需要校验存在性的本地引用：剥离注释、剔除外链与伪协议。"""
+    body = HTML_COMMENT.sub("", html)
+    refs: list[str] = []
+    for groups in ATTR.findall(body):
+        ref = next((g for g in groups if g), "").strip()
+        if not ref or ref.lower().startswith(SKIP_PREFIX):
+            continue
+        refs.append(ref)
+    return refs
 
 
-def _templates_dir(root: Path) -> Path:
-    local = root / "templates"
-    return local if local.is_dir() else REPO_TEMPLATES
+def _resolve_ref(root: Path, page: Path, ref: str) -> Path | None:
+    """把引用解析成磁盘路径；纯锚点/纯查询串返回 None。
+
+    根相对引用（以 `/` 开头）相对**站点根**（check_site 的 root 参数）解析，
+    而不是交给 pathlib 当成绝对路径落到盘符根（Windows 上会变成 `E:\\assets\\...`）。
+    """
+    path = ref.split("#")[0].split("?")[0]
+    if not path:
+        return None
+    if path.startswith("/"):
+        return (root / path.lstrip("/")).resolve()
+    return (page.parent / path).resolve()
 
 
 def _allowed_literals(content: dict) -> tuple[str, ...]:
@@ -57,7 +86,17 @@ def check_site(root: Path, content: dict) -> CheckReport:
     report = CheckReport()
     allowed = _allowed_literals(content)
 
-    for lang_dir, lang in (("", "zh"), ("en", "en")):
+    # 产物完整性守卫：PAGES 的每一页都必须在每个语言目录下存在。
+    # 少了这一条，缺失目录（如 en/）会让下面的 glob 空转，整份报告假绿。
+    for lang_dir in LANG_DIRS.values():
+        base = root / lang_dir if lang_dir else root
+        for name in PAGES:
+            expected = base / name
+            if not expected.is_file():
+                rel = expected.relative_to(root).as_posix()
+                report.errors.append(f"缺少构建产物：{rel}")
+
+    for lang, lang_dir in LANG_DIRS.items():
         base = root / lang_dir if lang_dir else root
         for page in sorted(base.glob("*.html")):
             html = page.read_text(encoding="utf-8")
@@ -68,12 +107,12 @@ def check_site(root: Path, content: dict) -> CheckReport:
                     residue = line
                     for literal in allowed:
                         residue = residue.replace(literal, "")
-                    if CJK.search(residue):
+                    if CJK_RE.search(residue):
                         report.errors.append(f"{rel}:{i} 英文页出现 CJK 字符：{line.strip()[:80]}")
 
             for ref in _local_refs(html):
-                target = (page.parent / ref.split("#")[0].split("?")[0]).resolve()
-                if not target.exists():
+                target = _resolve_ref(root, page, ref)
+                if target is not None and not target.exists():
                     report.errors.append(f"{rel} 引用了不存在的本地文件：{ref}")
 
     for item in content.get("research", []):
@@ -86,7 +125,7 @@ def check_site(root: Path, content: dict) -> CheckReport:
         report.errors.append(f"profile.avatar 不存在：{avatar}")
 
     known_ui = set(content.get("ui", {}))
-    for tpl in sorted(_templates_dir(root).glob("*.html")):
+    for tpl in sorted(templates_dir(root).glob("*.html")):
         for _, key in UI_KEY_CALL.findall(tpl.read_text(encoding="utf-8")):
             if key not in known_ui:
                 report.errors.append(f"templates/{tpl.name} 引用了不存在的 ui 键：{key}")

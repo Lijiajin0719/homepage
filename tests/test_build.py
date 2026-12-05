@@ -1,6 +1,6 @@
 from pathlib import Path
 from sitekit.content import load_content
-from sitekit.render import render_site
+from sitekit.render import PAGES, render_site
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -8,10 +8,10 @@ def test_render_site_writes_both_languages(tmp_path):
     content = load_content(ROOT / "content.json")
     written = render_site(tmp_path, content)
     names = {p.relative_to(tmp_path).as_posix() for p in written}
-    assert "index.html" in names
-    assert "en/index.html" in names
-    assert "cv.html" in names
-    assert "en/cv.html" in names
+    expected = set(PAGES) | {f"en/{name}" for name in PAGES}
+    assert names == expected
+    for rel in sorted(expected):
+        assert (tmp_path / rel).is_file(), f"缺少构建产物：{rel}"
 
 def test_english_page_has_no_cjk(tmp_path):
     content = load_content(ROOT / "content.json")

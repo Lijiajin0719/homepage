@@ -91,3 +91,84 @@ def test_lang_switch_literal_is_allowed_on_english_page(built_site):
     page.write_text(page.read_text(encoding="utf-8") + "<p>中文</p>", encoding="utf-8")
     report = check_site(tmp_path, content)
     assert not any("CJK" in e for e in report.errors)
+
+
+def test_missing_english_page_is_error(built_site):
+    """PAGES 的每一页都必须存在于每个语言目录下，缺 en/cv.html 必须是 error。"""
+    tmp_path, content = built_site
+    (tmp_path / "en" / "cv.html").unlink()
+    report = check_site(tmp_path, content)
+    assert "缺少构建产物：en/cv.html" in report.errors
+    assert "缺少构建产物：cv.html" not in report.errors
+
+
+def test_page_missing_from_products_is_error(built_site):
+    """把一个页面从产物里整个去掉（根目录 + en/）必须报两条 error。
+
+    没有这条守卫时，glob 空转会让整份报告假绿（审查者实测砍掉 PAGES 后 0 error）。
+    """
+    tmp_path, content = built_site
+    (tmp_path / "research.html").unlink()
+    (tmp_path / "en" / "research.html").unlink()
+    report = check_site(tmp_path, content)
+    assert "缺少构建产物：research.html" in report.errors
+    assert "缺少构建产物：en/research.html" in report.errors
+
+
+def test_link_inside_html_comment_is_not_error(built_site):
+    """HTML 注释里的引用不是真链接，剥离注释后不得误报。"""
+    tmp_path, content = built_site
+    page = tmp_path / "index.html"
+    page.write_text(
+        page.read_text(encoding="utf-8")
+        + '\n<!-- <img src="commented-out.png"><a href="commented-out.html">x</a> -->\n',
+        encoding="utf-8")
+    report = check_site(tmp_path, content)
+    assert not any("commented-out" in e for e in report.errors)
+
+
+def test_pseudo_protocol_href_is_not_error(built_site):
+    """javascript: 等伪协议不参与本地存在性校验（大小写不敏感）。"""
+    tmp_path, content = built_site
+    page = tmp_path / "index.html"
+    page.write_text(
+        page.read_text(encoding="utf-8")
+        + '\n<a href="javascript:void(0)">a</a>'
+          '<a href="JavaScript:alert(1)">b</a>'
+          '<a href="data:text/html;base64,PHNjcmlwdD4=">c</a>'
+          '<a href="tel:+8613800138000">d</a>\n',
+        encoding="utf-8")
+    report = check_site(tmp_path, content)
+    assert report.errors == []
+
+
+def test_single_quoted_and_unquoted_attrs_are_checked(built_site):
+    """单引号与无引号属性同样要参与本地存在性校验。"""
+    tmp_path, content = built_site
+    page = tmp_path / "index.html"
+    page.write_text(
+        page.read_text(encoding="utf-8")
+        + "\n<a href='nope-single.html'>x</a><img src=nope-unquoted.png>\n",
+        encoding="utf-8")
+    report = check_site(tmp_path, content)
+    assert any("nope-single.html" in e for e in report.errors)
+    assert any("nope-unquoted.png" in e for e in report.errors)
+
+
+def test_root_relative_ref_resolves_against_site_root(built_site):
+    """根相对引用（/x）相对站点根解析，而不是盘符根。
+
+    引用写在 en/ 页里：若按 page.parent 拼，会落到 <root>/en/css/...（不存在）；
+    若交给 pathlib 当绝对路径，会落到盘符根 E:\\css\\...（同样不存在）。
+    """
+    tmp_path, content = built_site
+    assert (tmp_path / "css" / "style.css").is_file()
+    assert not (tmp_path / "en" / "css").exists()
+    page = tmp_path / "en" / "index.html"
+    page.write_text(
+        page.read_text(encoding="utf-8")
+        + '\n<img src="/css/style.css"><img src="/css/nope.css">\n',
+        encoding="utf-8")
+    report = check_site(tmp_path, content)
+    assert not any("style.css" in e for e in report.errors)
+    assert any("/css/nope.css" in e for e in report.errors)
