@@ -536,3 +536,47 @@ section[id^="sec-"] { scroll-margin-top: var(--space-8); }
   animation-duration: 0.28s;
   animation-timing-function: var(--ease-out);
 }
+
+/* =========================================================
+   11. 无障碍与打印
+   ========================================================= */
+/* 跳链：平时移到视口上方，键盘聚焦时落回左上角，浮在吸顶导航（z-index 50）之上。
+   这里必须用 :focus 而不是 :focus-visible——按 Tab 跳转的那一刻它就得出现。 */
+.skip-link {
+  position: absolute; left: var(--space-4); top: -100px; z-index: 100;
+  padding: var(--space-2) var(--space-4); border-radius: var(--radius-sm);
+  background: var(--accent); color: var(--bg); font-weight: 600;
+}
+.skip-link:focus { top: var(--space-3); text-decoration: none; }
+
+/* 跳链的目标是整块正文，聚焦后不再画轮廓；这是全文件唯一一处把轮廓关掉的
+   地方（第 2 节的全局 :focus-visible 青色轮廓，其余元素一律保留）。 */
+main:focus { outline: none; }
+
+/* 系统开启「更多对比度」时加深边框与次级文字。浅色覆盖必须写成
+   :root:not([data-theme="dark"])：裸 :root 永远命中 <html>，会连深色主题
+   一起套上浅色边框（见 task-8-addendum 第 1 节）。 */
+@media (prefers-contrast: more) {
+  :root:not([data-theme="dark"]),
+  [data-theme="light"] { --border: #9aa4ae; --muted: #3d4650; }
+  [data-theme="dark"] { --border: #4a5560; --muted: #b6c0ca; }
+}
+
+/* 打印：隐藏导航与控制件，白底黑字，卡片描边不投影、避免跨页断开，
+   外链在正文后补出 URL。这里不加优先级强制——这些选择器排在文件末尾、
+   与组件规则同特异性，靠源码顺序即可压住。深色主题整体换回浅色 token：
+   否则 #22d3ee 这类强调色印在白纸上几乎看不见。 */
+@media print {
+  :root,
+  [data-theme="dark"],
+  [data-theme="light"] {
+    --bg: #fff; --panel: #fff; --panel-2: #fff;
+    --border: #ccc; --text: #000; --muted: #5b6672;
+    --accent: #0b7a8c; --gold: #9a6700;
+    --success: #1a7f37; --warning: #9a6700; --error: #cf222e;
+  }
+  .navbar, .footer-links, .filter-tags, .project-nav, .hamburger, .skip-link { display: none; }
+  body { background: #fff; color: #000; }
+  .card, .pub-card, .achieve-card { border-color: #ccc; box-shadow: none; break-inside: avoid; }
+  a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 0.8em; color: #555; }
+}

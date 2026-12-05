@@ -56,6 +56,10 @@
       "zh": "菜单",
       "en": "Menu"
     },
+    "a11y.skip": {
+      "zh": "跳到主要内容",
+      "en": "Skip to main content"
+    },
     "home.intro.title": {
       "zh": "个人简介",
       "en": "About Me"

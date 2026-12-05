@@ -41,6 +41,7 @@
   </script>
 </head>
 <body>
+<a class="skip-link" href="#main">{{ t('a11y.skip') }}</a>
 <nav class="navbar" id="navbar">
   <div class="container">
     <a href="index.html" class="nav-brand">{{ t('nav.brand') }}</a>
@@ -81,7 +82,7 @@
     </div>
   </div>
 </nav>
-<main class="container{% block main_class %}{% endblock %}">{% block content %}{% endblock %}</main>
+<main class="container{% block main_class %}{% endblock %}" id="main" tabindex="-1">{% block content %}{% endblock %}</main>
 <footer class="footer">
   <div class="container">
     <p>{{ t('footer.text') }}</p>
