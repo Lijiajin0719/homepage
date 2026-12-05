@@ -250,3 +250,201 @@ code, pre { font-family: var(--font-mono); font-size: 0.92em; }
     transition-duration: 0.001ms !important;
   }
 }
+
+/* =========================================================
+   8. 组件
+   ========================================================= */
+.card {
+  position: relative;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.25s var(--ease-out), border-color 0.25s var(--ease-out),
+              box-shadow 0.25s var(--ease-out);
+}
+.card::before {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(600px circle at var(--mx, 50%) var(--my, 0%), var(--accent-soft), transparent 40%);
+  opacity: 0; transition: opacity 0.3s var(--ease-out);
+}
+.card:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); box-shadow: var(--shadow-md); }
+.card:hover::before { opacity: 1; }
+.card h2 { font-size: var(--fs-lg); margin-bottom: var(--space-4); display: flex; align-items: center; gap: var(--space-3); }
+.card h2::before { content: ""; width: 3px; height: 1em; border-radius: 2px; background: var(--accent); }
+
+/* --- 个人信息侧栏 --- */
+.profile-sidebar { position: sticky; top: calc(var(--nav-h) + var(--space-5)); text-align: center; }
+.profile-avatar {
+  width: 148px; height: 148px; margin: 0 auto var(--space-4);
+  border-radius: 50%; object-fit: cover;
+  border: 2px solid var(--border); box-shadow: var(--shadow-md);
+}
+.profile-name { font-size: var(--fs-xl); margin-bottom: var(--space-1); }
+.profile-title { color: var(--accent); font-weight: 600; font-size: var(--fs-sm); margin-bottom: var(--space-2); }
+.profile-affil { color: var(--muted); font-size: var(--fs-sm); margin-bottom: var(--space-5); }
+.profile-links { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: center; margin-top: var(--space-4); }
+.profile-link {
+  padding: var(--space-2) var(--space-3); border: 1px solid var(--border);
+  border-radius: 999px; font-size: var(--fs-xs); color: var(--muted);
+  transition: color 0.2s, border-color 0.2s, background-color 0.2s;
+}
+.profile-link:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); text-decoration: none; }
+
+/* --- 统计数字 --- */
+.stats-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.stat-item { padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--panel-2); }
+.stat-number { font-size: var(--fs-xl); font-weight: 700; color: var(--accent); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.stat-label { font-size: var(--fs-xs); color: var(--muted); margin-top: var(--space-1); }
+
+/* --- 徽章与标签 --- */
+.badge {
+  display: inline-flex; align-items: center;
+  padding: 2px var(--space-3); border-radius: 999px;
+  font-size: var(--fs-xs); font-weight: 500; white-space: nowrap;
+  border: 1px solid var(--border); background: var(--panel-2); color: var(--muted);
+}
+.badge-blue { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, transparent); background: var(--accent-soft); }
+.badge-green { color: var(--success); border-color: color-mix(in srgb, var(--success) 40%, transparent); background: color-mix(in srgb, var(--success) 12%, transparent); }
+.badge-yellow, .badge-gold { color: var(--gold); border-color: color-mix(in srgb, var(--gold) 40%, transparent); background: color-mix(in srgb, var(--gold) 12%, transparent); }
+.badge-red { color: var(--error); border-color: color-mix(in srgb, var(--error) 40%, transparent); background: color-mix(in srgb, var(--error) 12%, transparent); }
+.badge-gray { color: var(--muted); }
+
+.tag-row { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+/* --- 时间线 --- */
+.timeline { position: relative; padding-left: var(--space-5); }
+.timeline::before { content: ""; position: absolute; left: 5px; top: 6px; bottom: 6px; width: 2px; background: var(--border); }
+.timeline-item { position: relative; padding-bottom: var(--space-5); }
+.timeline-item:last-child { padding-bottom: 0; }
+.timeline-dot {
+  position: absolute; left: calc(-1 * var(--space-5) + 1px); top: 6px;
+  width: 10px; height: 10px; border-radius: 50%;
+  background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft);
+}
+.timeline-dot.past { background: var(--border); box-shadow: none; }
+.timeline-date { font-size: var(--fs-xs); color: var(--accent); font-weight: 600; letter-spacing: 0.02em; }
+.timeline-date.past { color: var(--muted); }
+.timeline-title { font-weight: 600; margin: 2px 0; }
+.timeline-desc { color: var(--muted); font-size: var(--fs-sm); }
+
+/* --- 新闻 --- */
+.news-list li { position: relative; padding: var(--space-2) 0 var(--space-2) var(--space-5); border-bottom: 1px dashed var(--border); }
+.news-list li:last-child { border-bottom: none; }
+.news-list li::before { content: ""; position: absolute; left: 0; top: 1.15em; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+
+/* --- 论文卡片 --- */
+.pub-list { display: flex; flex-direction: column; gap: var(--space-4); }
+.pub-card {
+  position: relative; padding: var(--space-5); border: 1px solid var(--border);
+  border-left: 3px solid var(--accent); border-radius: var(--radius-md);
+  background: var(--panel); transition: transform 0.25s var(--ease-out), box-shadow 0.25s var(--ease-out);
+}
+.pub-card.review { border-left-color: var(--gold); }
+.pub-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+.pub-title { font-weight: 650; font-size: var(--fs-md); margin-bottom: var(--space-2); line-height: 1.45; }
+.pub-authors { color: var(--muted); font-size: var(--fs-sm); margin-bottom: var(--space-1); }
+.pub-journal { color: var(--accent); font-size: var(--fs-sm); font-weight: 500; margin-bottom: var(--space-3); }
+.pub-tags { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.pub-links { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-3); font-size: var(--fs-sm); }
+
+/* --- 筛选按钮 --- */
+.filter-tags { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-5); }
+.filter-tag {
+  padding: var(--space-2) var(--space-4); border: 1px solid var(--border); border-radius: 999px;
+  background: var(--panel); color: var(--muted); font: inherit; font-size: var(--fs-sm); cursor: pointer;
+  transition: color 0.2s, border-color 0.2s, background-color 0.2s;
+}
+.filter-tag:hover { color: var(--text); border-color: var(--accent); }
+.filter-tag.active { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+
+/* --- 研究项目 --- */
+.project { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: var(--space-5); align-items: start; }
+.project-image { border-radius: var(--radius-md); border: 1px solid var(--border); overflow: hidden; }
+.project-image img { width: 100%; object-fit: cover; }
+.project-body h3 { margin-bottom: var(--space-3); }
+.project-para { margin-bottom: var(--space-3); font-size: var(--fs-sm); }
+.project-para .para-label { color: var(--accent); font-weight: 600; }
+.project-nav { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-6); position: sticky; top: calc(var(--nav-h) + var(--space-3)); z-index: 10; padding: var(--space-2) 0; background: var(--bg); }
+@media (max-width: 899px) { .project { grid-template-columns: minmax(0, 1fr); } }
+
+/* --- 成果卡片 --- */
+.achievements-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--space-5); }
+.achieve-card {
+  padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-lg);
+  background: var(--panel); transition: transform 0.25s var(--ease-out), box-shadow 0.25s var(--ease-out);
+}
+.achieve-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+.achieve-icon { font-size: 1.6rem; margin-bottom: var(--space-2); }
+.achieve-card h3 { font-size: var(--fs-md); margin-bottom: var(--space-3); }
+.detail p { margin-bottom: var(--space-2); font-size: var(--fs-sm); }
+.detail-muted { color: var(--muted); font-size: var(--fs-xs); }
+.detail-muted-sm { color: var(--muted); font-size: var(--fs-xs); margin-top: var(--space-1); }
+.highlight { color: var(--accent); font-weight: 650; }
+.highlight-gold { color: var(--gold); font-weight: 650; }
+
+/* --- 按钮 --- */
+.btn {
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  padding: var(--space-2) var(--space-4); border-radius: var(--radius-sm);
+  border: 1px solid var(--border); background: var(--panel); color: var(--text);
+  font: inherit; font-size: var(--fs-sm); cursor: pointer; text-decoration: none;
+  transition: border-color 0.2s, background-color 0.2s, color 0.2s;
+}
+.btn:hover { border-color: var(--accent); color: var(--accent); text-decoration: none; }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 600; }
+.btn-primary:hover { filter: brightness(1.08); color: var(--bg); }
+
+/* --- 滚动显隐 --- */
+.reveal { opacity: 0; transform: translateY(18px); transition: opacity 0.6s var(--ease-out), transform 0.6s var(--ease-out); transition-delay: calc(var(--i, 0) * 60ms); }
+.reveal.in { opacity: 1; transform: none; }
+
+/* =========================================================
+   9. 组件层补充
+   ========================================================= */
+
+/* --- 9.1 首页简介长文 --- */
+/* index.html 用的是 class="content-card-text"（个人简介长文），Task 1 与本
+   简报都没定义它；不补的话这段长文只是普通 p，与卡片内的信息层级不匹配。 */
+.content-card-text { font-size: var(--fs-md); line-height: 1.85; }
+
+/* --- 9.2 浅色主题：彩色文字压在半透明底上的对比度修正 --- */
+/* 逐处按「先把半透明底色合成到实际底层、再算 WCAG 比值」计算（合成色与两套
+   主题的比值见 task-2-report.md）：浅色主题六处全部落在 4.166–4.419，低于
+   4.5；深色主题 4.822–8.659，全部达标。修正只换文字色（改用 --text），不动
+   token：颜色语义交给边框承担，1.4.3 只约束文字。
+   另有一处简报与仓库现状不符：base.html 与 js/main.js 都不写 data-theme，
+   默认渲染的就是 :root 的浅色 token，因此单写 [data-theme="light"] 在现在的
+   站点上永远不命中，等于没修。这里用 :root:not([data-theme="dark"]) 同时覆盖
+   「未设置属性」和「显式 light」两种状态，另保留 [data-theme="light"] 形式，
+   以便将来主题属性挂到非根元素时依旧生效；data-theme="dark" 时这条不命中，
+   深色维持彩色文字。 */
+:root:not([data-theme="dark"]) .badge-blue,
+[data-theme="light"] .badge-blue,
+:root:not([data-theme="dark"]) .badge-green,
+[data-theme="light"] .badge-green,
+:root:not([data-theme="dark"]) .badge-yellow,
+[data-theme="light"] .badge-yellow,
+:root:not([data-theme="dark"]) .badge-gold,
+[data-theme="light"] .badge-gold,
+:root:not([data-theme="dark"]) .badge-red,
+[data-theme="light"] .badge-red,
+:root:not([data-theme="dark"]) .filter-tag.active,
+[data-theme="light"] .filter-tag.active,
+:root:not([data-theme="dark"]) .profile-link:hover,
+[data-theme="light"] .profile-link:hover { color: var(--text); }
+
+/* --- 9.3 通用隐藏工具类 --- */
+/* 阶段一的 js/main.js 用 classList.add('hidden') 做论文筛选；Task 1 重写样式
+   表时删掉了旧的 .pub-card.hidden，筛选现在是静默失效的。Task 6 会把 JS 改成
+   card.hidden 布尔属性（由 [hidden] 守卫接管），届时这个类仍然是无害的通用
+   工具类。 */
+.hidden { display: none !important; }
+
+/* --- 9.4 减弱动效下的滚动显隐 --- */
+@media (prefers-reduced-motion: reduce) {
+  /* .reveal 的基础态是 opacity: 0，靠 JS 加 .in 才显形；开启减弱动效时 JS 会
+     跳过观察器，不在这里兜底的话整页卡片会永久不可见。 */
+  .reveal { opacity: 1; transform: none; }
+}
