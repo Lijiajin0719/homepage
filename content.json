@@ -104,6 +104,10 @@
       "zh": "获奖与成果",
       "en": "Awards & Achievements"
     },
+    "achieve.subtitle": {
+      "zh": "学术竞赛、发明专利、软件著作权与科研基金",
+      "en": "Competitions, patents, software copyrights and research funding"
+    },
     "achieve.competition": {
       "zh": "学科竞赛",
       "en": "Academic Competitions"

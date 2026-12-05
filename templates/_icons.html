@@ -9,6 +9,9 @@
 {%- elif name == 'wos' -%}
 <img class="link-icon" src="{{ base }}assets/images/wos-favicon.ico" alt="" width="16" height="16" loading="lazy">
 {%- elif name == 'scopus' -%}
-<img class="link-icon" src="{{ base }}assets/images/scopus-favicon.ico" alt="" width="16" height="16" loading="lazy">
+<svg class="link-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+  <rect width="16" height="16" rx="3" fill="#E8701B"/>
+  <text x="8" y="11.4" text-anchor="middle" font-family="system-ui, Segoe UI, sans-serif" font-size="7.5" font-weight="700" fill="#fff">SC</text>
+</svg>
 {%- endif -%}
 {%- endmacro %}

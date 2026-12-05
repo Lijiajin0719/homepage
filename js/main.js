@@ -206,7 +206,7 @@
   /* ---------- Pointer-following card glow ---------- */
   function initCardGlow() {
     if (reduceMotion) return;
-    document.querySelectorAll('.card').forEach(function (card) {
+    document.querySelectorAll('.card, .pub-card, .achieve-card').forEach(function (card) {
       card.addEventListener('pointermove', function (e) {
         var rect = card.getBoundingClientRect();
         card.style.setProperty('--mx', (e.clientX - rect.left) + 'px');

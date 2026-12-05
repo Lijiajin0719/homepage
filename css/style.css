@@ -492,7 +492,7 @@ code, pre { font-family: var(--font-mono); font-size: 0.92em; }
   /* 全局 kill-switch 只把过渡时长压到 0.001ms，悬浮位移会变成瞬间跳动；
      这里直接取消位移与光标光斑，彻底静止。 */
   .card:hover, .pub-card:hover, .achieve-card:hover { transform: none; }
-  .card::before { display: none; }
+  .card::before, .pub-card::before, .achieve-card::before { display: none; }
   /* 跨页淡入淡出用的是伪元素，上面的 * 选择器匹配不到它们；
      必须显式写 animation（不是 animation-duration）——§10 的 0.28s
      在文件里更靠后、同特异性，只有 animation: none 才能压住。 */
@@ -668,3 +668,74 @@ section[id^="sec-"] + section[id^="sec-"] { margin-top: var(--space-8); }
 @media (max-width: 1023px) {
   .profile-sidebar { position: static; }
 }
+
+/* =========================================================
+   13. 第二轮反馈细化
+   ========================================================= */
+
+/* 13.1 研究页导航条与内容列等宽（之前是 fit-content，英文标签下会显得参差） */
+.project-nav { width: 100%; }
+
+/* 13.2 联系方式：邮件/电话各带图标，基本信息拆成有序条目 */
+.sidebar-contact .contact-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--fs-sm);
+}
+.sidebar-contact .contact-row .link-icon { color: var(--muted); }
+.sidebar-contact .contact-row a { word-break: break-all; }
+.basic-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.basic-list li {
+  padding: 2px 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+
+/* 13.3 社交链接固定两行两列；长标签在格内省略而不是撑破 */
+.profile-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.profile-link {
+  justify-content: center;
+  gap: 3px;
+  padding: 5px 6px;
+  font-size: 11px;
+  min-width: 0;
+}
+.profile-link .link-icon { width: 13px; height: 13px; }
+.profile-link span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* 13.4 侧栏里的英文长词（学院名、籍贯行）不撑破卡片 */
+.profile-sidebar { overflow-wrap: anywhere; }
+
+/* 13.5 论文卡与成果卡也带光标跟随光斑，与普通卡片一致 */
+.pub-card, .achieve-card { position: relative; }
+.pub-card::before,
+.achieve-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(600px circle at var(--mx, 50%) var(--my, 0%),
+              color-mix(in srgb, var(--accent) 7%, transparent), transparent 40%);
+  opacity: 0;
+  transition: opacity 0.3s var(--ease-out);
+}
+.pub-card:hover::before,
+.achieve-card:hover::before { opacity: 1; }
+
+/* 13.6 页大标题与正文之间留出更清楚的呼吸 */
+.main-content .section-title { margin-bottom: var(--space-3); }
