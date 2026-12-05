@@ -52,6 +52,12 @@ SAFE_NAME_RE = re.compile(r"[^a-z0-9]+")
 # 补了也不会放行 SVG。
 mimetypes.add_type("image/webp", ".webp")
 
+# Ruling 62：本机 Windows 的注册表把 .js 映射成 text/plain，Flask 因此以
+# Content-Type: text/plain 返回 /admin/*.js——module script 会被浏览器的 MIME
+# 校验拦死（整页白屏），没有 nosniff 时理论上还能被嗅探成 HTML。补上标准类型。
+# 后台前端仍是经典 <script src> + window.HomepageAdmin 命名空间，本轮不换回 ES module。
+mimetypes.add_type("text/javascript", ".js")
+
 
 def _mask_remote(remote: str) -> str:
     """I2：命中凭据时把 `scheme://user:token@host/path` 掩码成 `scheme://***@host/path`。

@@ -133,6 +133,66 @@ def test_validate_rejects_empty_research_paragraphs():
     assert "research[0]" in errors[0]
 
 
+# ---------- research[].section_title 同组一致性（Ruling 63） ----------
+# research.html 按 section 分组、组标题取组内第一条的 section_title，
+# 所以组内标题不一致时前台会静默显示第一条的标题，必须在数据边界拦住。
+
+def _research_group(titles, section="section-a", prefix="a"):
+    return [_research(id=f"{prefix}{i}", section=section,
+                      section_title={"zh": zh, "en": en})
+            for i, (zh, en) in enumerate(titles)]
+
+
+def test_validate_accepts_consistent_section_titles():
+    items = _research_group([("甲", "A"), ("甲", "A"), ("甲", "A")])
+    assert validate({**MIN, "research": items}) == []
+
+
+def test_validate_rejects_inconsistent_section_title_en():
+    items = _research_group([("甲", "A"), ("甲", "B")])
+    errors = validate({**MIN, "research": items})
+    assert len(errors) == 1
+    assert "section_title" in errors[0]
+    assert "section-a" in errors[0]
+    assert "research[1]" in errors[0] and "research[0]" in errors[0]
+
+
+def test_validate_rejects_inconsistent_section_title_zh():
+    items = _research_group([("甲", "A"), ("乙", "A")])
+    errors = validate({**MIN, "research": items})
+    assert len(errors) == 1
+    assert "section_title" in errors[0]
+    assert "section-a" in errors[0]
+
+
+def test_validate_reports_one_error_per_conflicting_pair():
+    items = _research_group([("甲", "A"), ("乙", "B"), ("丙", "C")])
+    errors = validate({**MIN, "research": items})
+    assert len(errors) == 2
+    assert all("section-a" in e for e in errors)
+
+
+def test_validate_allows_single_item_section():
+    items = _research_group([("甲", "A")]) + [
+        _research(id="r9", section="section-b", section_title={"zh": "乙", "en": "B"})]
+    assert validate({**MIN, "research": items}) == []
+
+
+def test_validate_allows_different_titles_in_different_sections():
+    items = _research_group([("甲", "A"), ("甲", "A")], section="section-a", prefix="a") + \
+        _research_group([("乙", "B"), ("乙", "B")], section="section-b", prefix="b")
+    assert validate({**MIN, "research": items}) == []
+
+
+def test_validate_section_title_consistency_survives_missing_section():
+    """section 缺失时已有「缺失」错误，一致性检查不能因分组键为 None 再报一条。"""
+    item = _research()
+    del item["section"]
+    errors = validate({**MIN, "research": [item, dict(item, id="r2")]})
+    assert len(errors) == 2
+    assert all("section 缺失" in e for e in errors)
+
+
 # ---------- URL 协议白名单（存储型 XSS 的数据边界） ----------
 # 模板把 URL 直接写进 href，autoescape 不防协议型载荷，只能在数据边界拦。
 
@@ -270,6 +330,19 @@ def test_missing_translations_reports_empty_side():
 
 def test_repo_content_json_passes_validate():
     assert validate(load_content(CONTENT_JSON)) == []
+
+
+def test_repo_content_json_section_title_mismatch_is_reported():
+    """简报点名的回归：把同组第一条的 section_title.en 改掉，必须报出 section 名。"""
+    content = load_content(CONTENT_JSON)
+    counts: dict[str, int] = {}
+    for item in content["research"]:
+        counts[item["section"]] = counts.get(item["section"], 0) + 1
+    section = next(name for name, n in counts.items() if n >= 2)
+    idxs = [i for i, item in enumerate(content["research"]) if item["section"] == section]
+    content["research"][idxs[0]]["section_title"]["en"] = "__mismatch__"
+    errors = validate(content)
+    assert any("section_title" in e and section in e for e in errors), errors
 
 def test_repo_content_json_gaps_are_all_intentional():
     gaps = missing_translations(load_content(CONTENT_JSON))

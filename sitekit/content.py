@@ -179,6 +179,49 @@ def validate(content: dict) -> list[str]:
             errors.append(f"{where}.id 重复：{rid}")
         seen.add(rid)
 
+    errors.extend(_research_section_title_errors(content["research"]))
+
+    return errors
+
+
+def _section_title_signature(value) -> tuple:
+    """把 section_title 归一成 (zh, en) 以便逐语言比较。
+
+    非 dict（普通字符串 / None）按「各语言同一个值」展开，这样
+    `"S"` 与 `{"zh": "S", "en": "S"}` 渲染结果相同、不会被误判成冲突；
+    两条都缺 section_title 时签名相同，也不会重复报（缺失已经报过了）。
+    """
+    if isinstance(value, dict):
+        return tuple(value.get(lang) for lang in LANGS)
+    return tuple([value] * len(LANGS))
+
+
+def _research_section_title_errors(research: list) -> list[str]:
+    """Ruling 63：同一 section 下的 section_title 必须逐语言一致。
+
+    research.html 按 section 分组、组标题取组内第一条的 section_title，
+    所以组内标题不一致时前台会**静默**显示第一条的标题，没有任何提示。
+    """
+    errors: list[str] = []
+    groups: dict[str, list[int]] = {}
+    for i, item in enumerate(research):
+        if not isinstance(item, dict):
+            continue
+        section = item.get("section")
+        if isinstance(section, str) and section:
+            groups.setdefault(section, []).append(i)
+
+    for section, idxs in groups.items():
+        if len(idxs) < 2:  # 只有一条目的 section 不受约束
+            continue
+        first = idxs[0]
+        base = _section_title_signature(research[first].get("section_title"))
+        for i in idxs[1:]:
+            if _section_title_signature(research[i].get("section_title")) != base:
+                errors.append(
+                    f"research[{i}].section_title 与 research[{first}] 不一致"
+                    f"（同属 section={section}）"
+                )
     return errors
 
 

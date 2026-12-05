@@ -16,11 +16,18 @@
 - 收益不足（新体积 > 原体积的 95%）时删除临时文件、保留原图。
 
 用法：
-    python tools/optimize_images.py           # 只压 content.json 引用的图
-    python tools/optimize_images.py --all     # 压 assets/images 下全部文件
+    python tools/optimize_images.py                 # 只压 content.json 引用的图（立即执行）
+    python tools/optimize_images.py --all --yes     # 压 assets/images 下全部文件（不可逆、有损）
+    python tools/optimize_images.py --all           # 只打印计划并 exit 1，不写任何文件
+    python tools/optimize_images.py --all --dry-run # 只打印计划并 exit 0，不写任何文件
+
+A2：`--all` 是不可逆的有损批量重写，所以必须显式给 `--yes` 才执行；单独给 `--all`
+只会打印计划并以 exit 1 结束。不用 `input()` 交互确认——脚本可能被非交互调用，会挂住。
 """
 from __future__ import annotations
 
+import argparse
+import io
 import json
 import os
 import sys
@@ -117,10 +124,11 @@ def _prepare_mode(img: Image.Image, fmt: str) -> Image.Image:
     return img.convert("RGB")
 
 
-def _recompress(
-    path: Path, tmp: Path, fmt: str, save_kwargs: dict[str, object]
-) -> tuple[tuple[int, int], tuple[int, int], int]:
-    """把 path 重编码到 tmp，返回 (原像素尺寸, 新像素尺寸, 新字节数)。失败抛异常。"""
+def _load_prepared(path: Path, fmt: str) -> tuple[Image.Image, tuple[int, int]]:
+    """打开 path，按 EXIF 转正、必要时缩放、把模式调到编码器能写。
+
+    返回 (待保存的图像, 原像素尺寸)。失败抛异常（Unsupported / 其它）。
+    """
     src = Image.open(path)
     try:
         size_before = src.size
@@ -132,7 +140,14 @@ def _recompress(
     if max(img.size) > MAX_EDGE:
         img.thumbnail((MAX_EDGE, MAX_EDGE))
 
-    img = _prepare_mode(img, fmt)
+    return _prepare_mode(img, fmt), size_before
+
+
+def _recompress(
+    path: Path, tmp: Path, fmt: str, save_kwargs: dict[str, object]
+) -> tuple[tuple[int, int], tuple[int, int], int]:
+    """把 path 重编码到 tmp，返回 (原像素尺寸, 新像素尺寸, 新字节数)。失败抛异常。"""
+    img, size_before = _load_prepared(path, fmt)
     # 不传 exif=：丢弃相机元数据（既减体积，也避免泄露拍摄信息）。
     img.save(tmp, format=fmt, **save_kwargs)
 
@@ -144,6 +159,18 @@ def _recompress(
             raise ValueError(f"临时文件尺寸非法：{size_after}")
 
     return size_before, size_after, tmp.stat().st_size
+
+
+def _predict_size(path: Path, fmt: str, save_kwargs: dict[str, object]) -> int:
+    """在内存里重编码一遍，返回压缩后的字节数；**不写任何文件**。
+
+    A2 的计划阶段用它算「预计从多少字节到多少字节」，所以 dry-run 不会在
+    assets/images 里留下任何痕迹（连临时文件都没有）。
+    """
+    img, _ = _load_prepared(path, fmt)
+    buf = io.BytesIO()
+    img.save(buf, format=fmt, **save_kwargs)
+    return len(buf.getvalue())
 
 
 def optimize(path: Path) -> Result:
@@ -161,28 +188,33 @@ def optimize(path: Path) -> Result:
     fmt, save_kwargs = encoder
     tmp = path.with_suffix(path.suffix + ".tmp")
     try:
-        size_before, size_after, after = _recompress(path, tmp, fmt, save_kwargs)
-    except Unsupported as exc:
-        tmp.unlink(missing_ok=True)
-        return Result(path, "skip", before, before, note=str(exc))
-    except Exception as exc:  # noqa: BLE001 —— 任何失败都必须保留原图
-        tmp.unlink(missing_ok=True)
-        return Result(path, "error", before, before, note=f"{type(exc).__name__}: {exc}")
+        try:
+            size_before, size_after, after = _recompress(path, tmp, fmt, save_kwargs)
+        except Unsupported as exc:
+            return Result(path, "skip", before, before, note=str(exc))
+        except Exception as exc:  # noqa: BLE001 —— 任何失败都必须保留原图
+            return Result(path, "error", before, before, note=f"{type(exc).__name__}: {exc}")
 
-    if after * MIN_GAIN_DEN > before * MIN_GAIN_NUM:
-        tmp.unlink(missing_ok=True)
-        return Result(
-            path,
-            "skip",
-            before,
-            before,
-            note=f"收益不足（新 {after / 1024:.0f}KB > 原 {before / 1024:.0f}KB 的 95%）",
-            size_before=size_before,
-            size_after=size_after,
-        )
+        if after * MIN_GAIN_DEN > before * MIN_GAIN_NUM:
+            return Result(
+                path,
+                "skip",
+                before,
+                before,
+                note=f"收益不足（新 {after / 1024:.0f}KB > 原 {before / 1024:.0f}KB 的 95%）",
+                size_before=size_before,
+                size_after=size_after,
+            )
 
-    os.replace(tmp, path)
-    return Result(path, "done", before, after, size_before=size_before, size_after=size_after)
+        os.replace(tmp, path)
+        return Result(path, "done", before, after, size_before=size_before, size_after=size_after)
+    finally:
+        # A1：清理必须挂在 finally 上。原来的两个 except 分支不捕获
+        # KeyboardInterrupt / SystemExit，Ctrl-C 打断 img.save 会把
+        # assets/images/x.jpg.tmp 留在仓库里，随后被发布流程的 `git add -A` 提交。
+        # os.replace 成功后 tmp 已不存在（tmp 与 path 是两个不同路径），
+        # missing_ok=True 让这一步对成功路径无害，绝不会误删目标文件。
+        tmp.unlink(missing_ok=True)
 
 
 def report(result: Result) -> None:
@@ -199,24 +231,134 @@ def report(result: Result) -> None:
         print(f"{name}: 跳过（处理失败，已保留原图：{result.note}）")
 
 
-def main() -> int:
+@dataclass
+class PlanItem:
+    """A2 计划阶段的一条预测：这张图会不会被改写、预计从多少字节到多少字节。"""
+
+    path: Path
+    before: int
+    after: int
+    note: str
+    will_write: bool
+
+
+def plan_item(path: Path) -> PlanItem:
+    """预测 optimize(path) 的结果，全程只读、在内存里编码，不写任何文件。"""
+    if not path.is_file():
+        return PlanItem(path, 0, 0, "文件不存在", False)
+
+    before = path.stat().st_size
+    suffix = path.suffix.lower()
+    encoder = encoder_for(suffix)
+    if encoder is None:
+        return PlanItem(path, before, before, f"不支持的格式（{suffix or '无后缀'}）", False)
+    if before < SKIP_BYTES:
+        return PlanItem(path, before, before, f"体积 {before / 1024:.0f}KB < 400KB", False)
+
+    fmt, save_kwargs = encoder
+    try:
+        after = _predict_size(path, fmt, save_kwargs)
+    except Unsupported as exc:
+        return PlanItem(path, before, before, str(exc), False)
+    except Exception as exc:  # noqa: BLE001 —— 计划阶段同样不能因坏图而崩掉
+        return PlanItem(path, before, before, f"处理会失败：{type(exc).__name__}: {exc}", False)
+
+    if after * MIN_GAIN_DEN > before * MIN_GAIN_NUM:
+        return PlanItem(
+            path,
+            before,
+            before,
+            f"收益不足（新 {after / 1024:.0f}KB > 原 {before / 1024:.0f}KB 的 95%）",
+            False,
+        )
+    return PlanItem(path, before, after, "", True)
+
+
+def report_plan(item: PlanItem) -> None:
+    name = item.path.name
+    if item.will_write:
+        print(f"{name}: 预计 {item.before / 1024:.0f}KB → {item.after / 1024:.0f}KB")
+    else:
+        print(f"{name}: 跳过（{item.note}）")
+
+
+def _resolve_target(ref: str) -> Path | None:
+    """A4：把 content.json 里的相对引用解析成绝对路径；越界则警告并返回 None。
+
+    content.json 里出现 `assets/images/../../x.jpg` 时，`ROOT / ref` 会落到仓库根
+    （`../../../` 则直接落到仓库外），optimize() 里的 os.replace 就会把文件写到
+    assets/images 之外。sitekit/content.py 的 _check_relpath 只管 publications[].pdf，
+    管不到这里，所以在这里自己把住：以 assets/images 为唯一允许的根。
+    只警告跳过、不 raise——其它文件仍要继续处理。
+    """
+    candidate = (ROOT / ref).resolve()
+    base = IMAGES_DIR.resolve()
+    if not candidate.is_relative_to(base):
+        print(f"警告：跳过越界引用 {ref}（解析为 {candidate}，不在 {base} 内）")
+        return None
+    return candidate
+
+
+def _parse_args(argv: list[str]) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        prog="optimize_images.py",
+        description="压缩 assets/images 下的图片（默认只处理 content.json 引用到的图片）。",
+    )
+    parser.add_argument(
+        "--all", action="store_true",
+        help="处理 assets/images 下的全部文件（不可逆的有损重写，必须再加 --yes 才执行）",
+    )
+    parser.add_argument(
+        "--dry-run", action="store_true",
+        help="只打印计划，不写任何文件，exit 0",
+    )
+    parser.add_argument(
+        "--yes", action="store_true",
+        help="确认执行 --all 的不可逆有损重写",
+    )
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> int:
     # Windows 控制台可能是 GBK，输出里含中文与箭头；编码失败会让整轮压缩中途崩掉。
     try:
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     except Exception:  # noqa: BLE001
         pass
 
+    args = _parse_args(sys.argv[1:] if argv is None else argv)
+
     content = json.loads(CONTENT_FILE.read_text(encoding="utf-8"))
-    if "--all" in sys.argv:
+    if args.all:
         targets = sorted(p for p in IMAGES_DIR.glob("*") if p.is_file())
         scope = "assets/images 全部文件"
     else:
-        targets = sorted(ROOT / ref for ref in referenced(content))
+        resolved = [_resolve_target(ref) for ref in sorted(referenced(content))]
+        targets = [path for path in resolved if path is not None]
         scope = "content.json 引用的图片"
 
     print(f"范围：{scope}（{len(targets)} 个文件）")
 
-    done = skipped = 0
+    # A2：--dry-run 永远只读；--all 没带 --yes 时也只读并以 exit 1 结束，
+    # 因为这是不可逆的有损重写，不能靠「忘了加参数」就悄悄跑掉。
+    if args.dry_run or (args.all and not args.yes):
+        items = [plan_item(path) for path in targets]
+        for item in items:
+            report_plan(item)
+        writes = sum(1 for item in items if item.will_write)
+        total_before = sum(item.before for item in items)
+        total_after = sum(item.after for item in items)
+        print(
+            f"计划：处理 {writes} 个，跳过 {len(items) - writes} 个，"
+            f"合计 前{total_before / 1048576:.2f} MB → 后{total_after / 1048576:.2f} MB"
+        )
+        if args.dry_run:
+            print("--dry-run：未写入任何文件。")
+            return 0
+        print("这是不可逆的有损重写，确认请加 --yes（本次未写入任何文件）。")
+        return 1
+
+    done = skipped = failed = 0
     total_before = total_after = 0
     for path in targets:
         result = optimize(path)
@@ -225,6 +367,8 @@ def main() -> int:
         total_after += result.after
         if result.status == "done":
             done += 1
+        elif result.status == "error":
+            failed += 1
         else:
             skipped += 1
 
@@ -232,6 +376,10 @@ def main() -> int:
         f"处理 {done} 个，跳过 {skipped} 个，"
         f"合计 前{total_before / 1048576:.2f} MB → 后{total_after / 1048576:.2f} MB"
     )
+    if failed:
+        # A3：有文件处理失败时不能悄悄 exit 0。
+        print(f"有 {failed} 个文件处理失败（已保留原图）")
+        return 1
     return 0
 
 
