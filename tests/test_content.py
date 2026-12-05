@@ -1,5 +1,13 @@
+import json
+import re
 from pathlib import Path
+
+import pytest
+
 from sitekit.content import load_content, validate, pick, ui, missing_translations
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+CONTENT_JSON = REPO_ROOT / "content.json"
 
 MIN = {
     "site": {"url": "https://example.com/", "counter": {"provider": "goatcounter", "endpoint": "", "show_total": True}},
@@ -17,6 +25,62 @@ MIN = {
                                                     "extra": {"zh": "", "en": ""}}},
 }
 
+
+def _pub(**overrides) -> dict:
+    pub = {"id": "p1", "year": 2025, "category": "published",
+           "title": {"zh": "", "en": "T"}, "authors": "A",
+           "venue": {"zh": "", "en": ""}, "badges": []}
+    pub.update(overrides)
+    return pub
+
+
+def _research(**overrides) -> dict:
+    item = {"id": "r1", "section": "section-a",
+            "section_title": {"zh": "S", "en": "S"},
+            "title": {"zh": "T", "en": "T"},
+            "paragraphs": [{"label": {"zh": "背景：", "en": "Background:"},
+                            "text": {"zh": "x", "en": "x"}}]}
+    item.update(overrides)
+    return item
+
+
+# ---- 仓库 content.json 的已知有意留空（不算漏译）----
+#   education[N].note        —— v1 里根本没有对应数据，填占位文案会在页面上显示假信息
+#   publications[N].title.zh —— 论文标题本身是英文，中文页显示英文标题是学术主页惯例
+_EDUCATION_NOTE = re.compile(r"education\[\d+\]\.note")
+_PUB_TITLE = re.compile(r"publications\[\d+\]\.title")
+
+
+def _is_known_gap(gap: tuple[str, str]) -> bool:
+    path, lang = gap
+    if _EDUCATION_NOTE.fullmatch(path):
+        return True
+    return lang == "zh" and _PUB_TITLE.fullmatch(path) is not None
+
+
+# ---------- load_content ----------
+
+def test_load_content_reads_valid_json(tmp_path):
+    path = tmp_path / "content.json"
+    payload = {"site": {"url": "https://example.com/"}, "ui": {}}
+    path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+    assert load_content(path) == payload
+
+
+def test_load_content_missing_file_raises(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        load_content(tmp_path / "does-not-exist.json")
+
+
+def test_load_content_invalid_json_raises(tmp_path):
+    path = tmp_path / "broken.json"
+    path.write_text("{ not json", encoding="utf-8")
+    with pytest.raises(json.JSONDecodeError):
+        load_content(path)
+
+
+# ---------- pick / ui ----------
+
 def test_pick_falls_back_to_other_language():
     assert pick({"zh": "中文", "en": ""}, "en") == "中文"
     assert pick({"zh": "", "en": "English"}, "zh") == "English"
@@ -27,21 +91,60 @@ def test_pick_plain_string_passthrough():
 def test_ui_missing_key_returns_key():
     assert ui(MIN, "nav.nope", "zh") == "nav.nope"
 
+
+# ---------- validate ----------
+# 断言只依赖「错误条数」与「字段路径」，不耦合错误文案。
+
 def test_validate_accepts_minimal():
     assert validate(MIN) == []
 
 def test_validate_rejects_bad_category():
-    bad = {**MIN, "publications": [{"id": "p1", "year": 2025, "category": "bogus",
-                                    "title": {"zh": "", "en": "T"}, "authors": "A",
-                                    "venue": {"zh": "", "en": ""}, "badges": []}]}
-    assert any("category" in e for e in validate(bad))
+    errors = validate({**MIN, "publications": [_pub(category="bogus")]})
+    assert len(errors) == 1
+    assert "publications[0]" in errors[0]
 
 def test_validate_rejects_duplicate_ids():
-    pub = {"id": "p1", "year": 2025, "category": "published", "title": {"zh": "", "en": "T"},
-           "authors": "A", "venue": {"zh": "", "en": ""}, "badges": []}
-    bad = {**MIN, "publications": [pub, dict(pub)]}
-    assert any("重复" in e for e in validate(bad))
+    errors = validate({**MIN, "publications": [_pub(), _pub()]})
+    assert len(errors) == 1
+    assert "publications[1]" in errors[0]
+
+def test_validate_rejects_non_integer_year():
+    errors = validate({**MIN, "publications": [_pub(year="2025")]})
+    assert len(errors) == 1
+    assert "publications[0]" in errors[0]
+
+def test_validate_reports_missing_top_level_key():
+    bad = {key: value for key, value in MIN.items() if key != "funding"}
+    errors = validate(bad)
+    assert len(errors) == 1
+    assert "funding" in errors[0]
+
+def test_validate_reports_research_missing_field():
+    item = _research()
+    del item["section_title"]
+    errors = validate({**MIN, "research": [item]})
+    assert len(errors) == 1
+    assert "research[0]" in errors[0]
+
+def test_validate_rejects_empty_research_paragraphs():
+    errors = validate({**MIN, "research": [_research(paragraphs=[])]})
+    assert len(errors) == 1
+    assert "research[0]" in errors[0]
+
+
+# ---------- missing_translations ----------
 
 def test_missing_translations_reports_empty_side():
     bad = {**MIN, "interests": [{"zh": "图像分割", "en": ""}]}
     assert ("interests[0]", "en") in missing_translations(bad)
+
+
+# ---------- 迁移产物回归 ----------
+
+def test_repo_content_json_passes_validate():
+    assert validate(load_content(CONTENT_JSON)) == []
+
+def test_repo_content_json_gaps_are_all_intentional():
+    gaps = missing_translations(load_content(CONTENT_JSON))
+    unexpected = [gap for gap in gaps if not _is_known_gap(gap)]
+    assert unexpected == [], f"content.json 出现未登记的缺失翻译：{unexpected}"

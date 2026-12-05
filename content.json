@@ -52,10 +52,6 @@
       "zh": "学术论文",
       "en": "Publications"
     },
-    "pub.subtitle": {
-      "zh": "5篇已接收 · 2篇审稿中",
-      "en": "5 Published · 2 Under Review"
-    },
     "pub.filter.all": {
       "zh": "全部",
       "en": "All"
@@ -171,18 +167,6 @@
     "about.contact.phone_label": {
       "zh": "📱 电话：",
       "en": "📱 Tel: "
-    },
-    "about.basic.hometown": {
-      "zh": "籍贯：山东省烟台市",
-      "en": "Hometown: Yantai, Shandong"
-    },
-    "about.basic.ethnicity": {
-      "zh": "民族：汉族 · 年龄：26岁",
-      "en": "Ethnicity: Han · Age: 26"
-    },
-    "about.basic.status": {
-      "zh": "博士在读",
-      "en": "PhD. Candidate"
     },
     "footer.text": {
       "zh": "© 2026 李佳津. All rights reserved.",

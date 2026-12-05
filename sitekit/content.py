@@ -2,9 +2,13 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 LANGS = ("zh", "en")
+
+# 项目约束的 CJK 判定正则（迁移脚本与后续 checks 共用，避免各写一份）。
+CJK_RE = re.compile(r"[\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef\u3000-\u303f]")
 
 TOP_KEYS = ("site", "ui", "profile", "education", "news", "interests",
             "publications", "research", "achievements", "funding", "opensource")

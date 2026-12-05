@@ -2,6 +2,9 @@
 
 英文优先复用 js/i18n.js 里已有的译文；中文以 content.json 为准。
 运行前会先把 v1 备份为 content.v1.json。
+
+迁移不可重跑：content.v1.json 已存在（说明已迁移过）或 js/i18n.js 已不存在时，
+脚本直接拒绝运行并说明原因，避免用 v1 备份覆写 content.json、丢弃其后的手工编辑。
 """
 from __future__ import annotations
 
@@ -15,7 +18,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from sitekit.content import validate  # noqa: E402
+from sitekit.content import CJK_RE, validate  # noqa: E402
 
 # ---------- 徽章中英对照（i18n.js 未覆盖的部分在此补齐） ----------
 BADGE_EN = {
@@ -116,20 +119,23 @@ NEWS_MAP = {
 }
 
 YEAR_RE = re.compile(r"(20\d{2})")
-CJK_RE = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff]")
 
 # journal 字段里没有年份的论文，按 venue 与上下文判定（validate() 要求 year 为整数）。
 # hope2026 = HOPE-Net，2026-05 提交至 IEEE JBHI、目前 Major Revision，投稿年份为 2026。
 YEAR_FALLBACK = {"hope2026": 2026}
 
-# 简报的前缀过滤覆盖不到的 ui 键（模板会引用），在此显式补入
+# 简报的前缀过滤覆盖不到的 ui 键（模板会引用），在此显式补入。
+# `about.basic` 是精确键（不是 `about.basic.` 前缀）：同前缀下的
+# `about.basic.hometown/ethnicity/status` 已被裁定删除（未被模板引用且数据有误），
+# 因此不能再用前缀过滤生成它们。
 UI_EXTRA_KEYS = ("achieve.competition", "achieve.patent", "achieve.software",
-                 "achieve.conference", "achieve.patent.number", "achieve.soft.reg_label")
+                 "achieve.conference", "achieve.patent.number", "achieve.soft.reg_label",
+                 "about.basic")
 
 # 后续模板会用到的 ui 键，迁移后必须全部存在
 REQUIRED_UI_KEYS = (
     "nav.home", "nav.publications", "nav.research", "nav.achievements", "nav.about",
-    "lang.switch", "footer.text", "pub.title", "pub.subtitle",
+    "lang.switch", "footer.text", "pub.title",
     "pub.filter.all", "pub.filter.published", "pub.filter.conference", "pub.filter.revision",
     "research.title", "research.subtitle", "achieve.title", "achieve.competition",
     "achieve.patent", "achieve.software", "achieve.conference", "achieve.patent.number",
@@ -171,8 +177,24 @@ def has_cjk(text: str) -> bool:
 def main() -> None:
     v1_path = ROOT / "content.json"
     backup = ROOT / "content.v1.json"
-    if not backup.exists():
-        shutil.copy2(v1_path, backup)
+    i18n_path = ROOT / "js" / "i18n.js"
+
+    # 守卫 1：迁移是一次性的。content.v1.json 存在说明 v1 → v2 已经跑过，
+    # 再跑会用 v1 备份重新生成并整体覆写 content.json，静默丢弃其后的所有手工编辑。
+    if backup.exists():
+        raise SystemExit(
+            f"拒绝运行：{backup} 已存在，迁移是一次性的。\n"
+            f"重跑会用 v1 备份重新生成并覆写 {v1_path}，丢弃其后的手工编辑。\n"
+            "如需增删 ui 键或改数据，请直接编辑 content.json。"
+        )
+    # 守卫 2：英文译文来自 js/i18n.js；该文件被删除后脚本无法工作。
+    if not i18n_path.exists():
+        raise SystemExit(
+            f"拒绝运行：{i18n_path} 不存在，脚本需要从它读取英文译文。\n"
+            "迁移已过期，请直接编辑 content.json。"
+        )
+
+    shutil.copy2(v1_path, backup)
 
     v1 = json.loads(backup.read_text(encoding="utf-8"))
     i18n = dump_i18n()
@@ -297,10 +319,10 @@ def main() -> None:
     }
 
     ui_keys = {k: bi(v, i18n["en"].get(k, "")) for k, v in i18n["zh"].items()
-               if k.startswith(("nav.", "footer.", "pub.filter.", "pub.title", "pub.subtitle",
+               if k.startswith(("nav.", "footer.", "pub.filter.", "pub.title",
                                 "research.title", "research.subtitle", "achieve.title",
                                 "about.title", "about.education", "about.research",
-                                "about.funding", "about.contact", "about.basic",
+                                "about.funding", "about.contact",
                                 "home.intro.title", "home.research.title", "home.news.title",
                                 "stat.", "lang.switch")) or k in UI_EXTRA_KEYS}
 
