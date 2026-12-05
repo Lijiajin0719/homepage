@@ -153,6 +153,13 @@
     function apply(filter) {
       // FLIP: measure the current layout first, then hide/show, then
       // animate each surviving card from its old offset back to zero.
+      // Cancel in-flight FLIP animations first: a running transform offset
+      // would contaminate the "first" rects on a rapid re-click.
+      cards.forEach(function (card) {
+        if (typeof card.getAnimations === 'function') {
+          card.getAnimations().forEach(function (a) { a.cancel(); });
+        }
+      });
       var first = new Map();
       cards.forEach(function (card) {
         first.set(card, card.getBoundingClientRect());
@@ -221,7 +228,7 @@
           var active = href === '#' + entry.target.id;
           a.classList.toggle('active', active);
           if (active) {
-            a.setAttribute('aria-current', 'true');
+            a.setAttribute('aria-current', 'location');
           } else {
             a.removeAttribute('aria-current');
           }
@@ -230,7 +237,8 @@
     }, { rootMargin: '-30% 0px -60% 0px' });
     links.forEach(function (a) {
       var href = a.getAttribute('href');
-      if (!href) return;
+      // Only hash targets: querySelector('#') or a bare path would throw.
+      if (!href || href.charAt(0) !== '#') return;
       var target = document.querySelector(href);
       if (target) io.observe(target);
     });
@@ -244,5 +252,9 @@
     initPubFilter();
     initCardGlow();
     initSectionSpy();
+    // Boot flag read by the inline <head> script: if it is still unset after
+    // a grace period, that script drops the `js` class so the reveal content
+    // cannot stay invisible when this file failed to run.
+    window.__motionBoot = true;
   });
 })();

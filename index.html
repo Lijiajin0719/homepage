@@ -24,7 +24,20 @@
       document.documentElement.setAttribute('data-theme', theme);
     })();
   </script>
-  <script>document.documentElement.classList.add('js');</script>
+  <script>
+    (function () {
+      document.documentElement.classList.add('js');
+      // Reveal content is hidden behind this class, so a main.js that never
+      // runs would leave every page blank. main.js sets __motionBoot at the
+      // end of its DOMContentLoaded handler; if it is still missing after the
+      // grace period, drop the class and let the content show, unanimated.
+      window.setTimeout(function () {
+        if (!window.__motionBoot) {
+          document.documentElement.classList.remove('js');
+        }
+      }, 2500);
+    })();
+  </script>
 </head>
 <body>
 <nav class="navbar" id="navbar">
