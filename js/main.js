@@ -159,6 +159,7 @@
     var tplCount = count ? (count.getAttribute('data-tpl-count') || '') : '';
     var tplEmpty = count ? (count.getAttribute('data-tpl-empty') || '') : '';
     var activeFilter = 'all';
+    var flips = [];
 
     function refresh() {
       var query = input ? input.value.trim().toLowerCase() : '';
@@ -167,11 +168,11 @@
       // animate each surviving card from its old offset back to zero.
       // Cancel in-flight FLIP animations first: a running transform offset
       // would contaminate the "first" rects on a rapid re-click.
-      cards.forEach(function (card) {
-        if (typeof card.getAnimations === 'function') {
-          card.getAnimations().forEach(function (a) { a.cancel(); });
-        }
-      });
+      // Only our own FLIP animations may be cancelled: getAnimations() also
+      // returns the CSS reveal-in animation, and cancelling that strips its
+      // forward fill, leaving the card stuck at .reveal's opacity: 0.
+      flips.forEach(function (a) { a.cancel(); });
+      flips = [];
       var first = new Map();
       cards.forEach(function (card) {
         first.set(card, card.getBoundingClientRect());
@@ -211,10 +212,10 @@
         var dx = start.left - last.left;
         var dy = start.top - last.top;
         if (dx || dy) {
-          card.animate(
+          flips.push(card.animate(
             [{ transform: 'translate(' + dx + 'px,' + dy + 'px)' }, { transform: 'none' }],
             { duration: 320, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
-          );
+          ));
         }
       });
     }
