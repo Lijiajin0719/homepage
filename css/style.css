@@ -345,9 +345,30 @@ code, pre { font-family: var(--font-mono); font-size: 0.92em; }
 .timeline-desc { color: var(--muted); font-size: var(--fs-sm); }
 
 /* --- 新闻 --- */
-.news-list li { position: relative; padding: var(--space-2) 0 var(--space-2) var(--space-5); border-bottom: 1px dashed var(--border); }
+.news-list li { position: relative; display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-2) 0 var(--space-2) var(--space-5); border-bottom: 1px dashed var(--border); }
 .news-list li:last-child { border-bottom: none; }
 .news-list li::before { content: ""; position: absolute; left: 0; top: 1.15em; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.news-text { flex: 1 1 auto; min-width: 0; }
+
+/* NEW 标记：橙红渐变胶囊 + 呼吸白点。两种底色对白字都在 5:1 以上，
+   所以固定色值、不跟主题走——深色主题的 --accent 是亮青，白字压不住。 */
+.news-new {
+  flex: none; margin-top: 0.18em;
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 2px 9px 2px 7px; border-radius: 999px;
+  font-size: 0.7rem; font-weight: 800; letter-spacing: 0.09em; line-height: 1.6;
+  color: #fff;
+  background: linear-gradient(135deg, #c2410c, #b91c1c);
+  box-shadow: 0 1px 8px -2px rgba(185, 28, 28, 0.55);
+}
+.news-new::before {
+  content: ""; width: 5px; height: 5px; border-radius: 50%; background: #fff;
+  animation: news-new-pulse 1.6s ease-in-out infinite;
+}
+@keyframes news-new-pulse {
+  0%, 100% { transform: scale(1); opacity: 0.95; }
+  50% { transform: scale(1.45); opacity: 0.4; }
+}
 
 /* --- 论文卡片 --- */
 .pub-list { display: flex; flex-direction: column; gap: var(--space-4); }
@@ -357,6 +378,7 @@ code, pre { font-family: var(--font-mono); font-size: 0.92em; }
   background: var(--panel); transition: transform 0.25s var(--ease-out), box-shadow 0.25s var(--ease-out);
 }
 .pub-card.review { border-left-color: var(--gold); }
+.pub-card.submitted { border-left-color: var(--muted); }
 .pub-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
 .pub-title { font-weight: 650; font-size: var(--fs-md); margin-bottom: var(--space-2); line-height: 1.45; }
 .pub-authors { color: var(--muted); font-size: var(--fs-sm); margin-bottom: var(--space-1); }
@@ -402,6 +424,12 @@ code, pre { font-family: var(--font-mono); font-size: 0.92em; }
 /* `.detail p`（0,1,1）会压掉上面两条的 font-size（0,1,0），这里补同权重的写法。 */
 .detail p.detail-muted,
 .detail p.detail-muted-sm { font-size: var(--fs-xs); }
+/* 专利 / 学术会议现在都是列表：多条之间用一条细线隔开，最后一条不留线。 */
+.achieve-item + .achieve-item {
+  margin-top: var(--space-3); padding-top: var(--space-3);
+  border-top: 1px solid var(--border);
+}
+.achieve-item p:last-child { margin-bottom: 0; }
 .highlight { color: var(--accent); font-weight: 650; }
 .highlight-gold { color: var(--gold); font-weight: 650; }
 
